@@ -11,12 +11,7 @@ public class NoteRepository : INoteRepository{
     public List<Note> GetAll(){
         lock (_store.Lock)
         {
-        var result = new List<Note>();
-        foreach (var note in _store.Notes.Values)
-        {
-            result.Add(note);
-        }
-        return result;
+        return _store.Notes.Values.ToList();
         }
     }
    public Note? GetById(int id)
