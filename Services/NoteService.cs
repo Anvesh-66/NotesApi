@@ -32,29 +32,15 @@ public class NoteService : INoteService{
         }
 
         //search and categoryId can come together, and archived ones are hidden by default
-        var filtered = new List<Note>();
-        foreach (var note in notes)
-        {
-            if (!includeArchived && note.IsArchived)
-            {
-                continue;
-            }
-            if (categoryId != null && note.CategoryId != categoryId.Value)
-            {
-                continue;
-            }
-            filtered.Add(note);
-        }
+        var filtered = notes
+            .Where(notes => includeArchived || !notes.IsArchived)
+            .Where(note => categoryId == null || note.CategoryId == categoryId.Value)
+            .ToList();
 
         filtered.Sort(CompareNewestFirst);
 
         //getting all category names once instead of asking repository for every note
-        var categoryNames = new Dictionary<int, string>();
-        foreach (var category in _categoryRepository.GetAll())
-        {
-            categoryNames[category.Id] = category.Name;
-        }
-
+          var categoryNames = _categoryRepository.GetAll().ToDictionary(category => category.Id, category => category.Name);
         var result = new List<NoteResponseDto>();
         foreach (var note in filtered)
         {
