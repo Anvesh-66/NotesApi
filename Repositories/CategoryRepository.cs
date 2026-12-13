@@ -2,63 +2,44 @@ namespace NotesApi.Repositories;
 using NotesApi.Model;
 using NotesApi.Data;
 public class CategoryRepository : ICategoryRepository{
-    private readonly InMemoryDataStore _store;
-
-    public CategoryRepository(InMemoryDataStore store){
-        _store = store;
+    private readonly AppDbContext _context;
+    public CategoryRepository(AppDbContext context)
+    {
+        _context = context;
     }
-
-    public List<Category> GetAll(){
-        lock (_store.Lock)
-        {
-            var result = new List<Category>();
-            foreach (var category in _store.Categories.Values)
-            {
-                result.Add(category);
-            }
-            return result;
-        }
+     public List<Category> GetAll(){
+        return _context.Categories.ToList();
     }
     public Category? GetById(int id){
-        lock (_store.Lock)
-        {
-        if (_store.Categories.ContainsKey(id))
-        {
-            return _store.Categories[id];
-        }
-        return null;
-        }
+     //Find looks by primary key, gives null if not there
+        return _context.Categories.Find(id);
     }
-    public Category Add(Category category){
-        lock (_store.Lock)
-        {
-            category.Id = _store.NextCategoryId;
-            _store.NextCategoryId++;
-            _store.Categories.Add(category.Id, category);
-            return category;
-        }
-    }
+    public Category Add(Category category)
+    {
+        _context.Categories.Add(category);
+                _context.SaveChanges();
+        //id is filled by sql server after save
+        return category;
 
-    public bool Update(Category category){
-        lock (_store.Lock)
-        {
-            if (_store.Categories.ContainsKey(category.Id))
-            {
-                _store.Categories[category.Id] = category;
-                return true;
-            }
-            return false;
-        }
     }
-   public bool Delete(int id){
-        lock (_store.Lock)
+    public bool Update(Category category){
+        //false if that id is not in the table
+        if (!_context.Categories.Any(c => c.Id == category.Id))
         {
-            if (_store.Categories.ContainsKey(id))
-            {
-                _store.Categories.Remove(id);
-                return true;
-            }
             return false;
         }
-   }
+        _context.Categories.Update(category);
+        _context.SaveChanges();
+        return true;
+    }
+        public bool Delete(int id){
+        var category = _context.Categories.Find(id);
+        if (category == null)
+        {
+            return false;
+        }
+        _context.Categories.Remove(category);
+        _context.SaveChanges();
+        return true;
+    }
 }

@@ -2,94 +2,55 @@ namespace NotesApi.Repositories;
 using NotesApi.Model;
 using NotesApi.Data;
 public class NoteRepository : INoteRepository{
-    private readonly InMemoryDataStore _store;
+    private readonly AppDbContext _context;
 
-    public NoteRepository(InMemoryDataStore store){
-        _store = store;
+    public NoteRepository(AppDbContext context){
+        _context = context;
     }
 
     public List<Note> GetAll(){
-        lock (_store.Lock)
-        {
-        var result = new List<Note>();
-        foreach (var note in _store.Notes.Values)
-        {
-            result.Add(note);
-        }
-        return result;
-        }
+        return _context.Notes.ToList();
     }
    public Note? GetById(int id)
    {
-    lock (_store.Lock)
-    {
-        if (_store.Notes.ContainsKey(id))
-        {
-            return _store.Notes[id];
-        }
-        return null;
-    }
+    //Find looks by primary key, gives null if not there
+    return _context.Notes.Find(id);
    }
     public Note Add(Note note){
-        lock (_store.Lock)
-        {
-            note.Id = _store.NextNoteId;
-            _store.NextNoteId++;
-            _store.Notes.Add(note.Id, note);
-            return note;
-        }
+        _context.Notes.Add(note);
+        _context.SaveChanges();
+        //id and RowVersion are filled by sql server after save
+        return note;
     }
     public bool Update(Note note){
-        lock (_store.Lock)
+        //false if that id is not in the table
+        if (!_context.Notes.Any(n => n.Id == note.Id))
         {
-            if (_store.Notes.ContainsKey(note.Id))
-            {
-                _store.Notes[note.Id] = note;
-                return true;
-            }
             return false;
         }
+        _context.Notes.Update(note);
+        _context.SaveChanges();
+        return true;
     }
     public bool Delete(int id){
-        lock (_store.Lock)
+        var note = _context.Notes.Find(id);
+        if (note == null)
         {
-            if (_store.Notes.ContainsKey(id))
-            {
-                _store.Notes.Remove(id);
-                return true;
-            }
             return false;
         }
+        _context.Notes.Remove(note);
+        _context.SaveChanges();
+        return true;
  }
 
-    //same loop as given in mail
+    //Where runs in sql as WHERE CategoryId = ..., not in memory
     public List<Note> GetByCategoryId(int categoryId){
-        lock (_store.Lock)
-        {
-            var result = new List<Note>();
-            foreach (var note in _store.Notes.Values)
-            {
-                if (note.CategoryId == categoryId)
-                {
-                    result.Add(note);
-                }
-            }
-            return result;
-        }
+        return _context.Notes.Where(n => n.CategoryId == categoryId).ToList();
     }
     public List<Note> Search(string keyword){
-        var word = keyword.ToLower();//making both lower so that case does not matter
-        lock (_store.Lock)
-        {
-            var result = new List<Note>();
-            foreach (var note in _store.Notes.Values)
-            {
-                if (note.Title.ToLower().Contains(word) || note.Content.ToLower().Contains(word))
-                {
-                    result.Add(note);
-                }
-            }
-            return result;
-        }
+        //Contains becomes LIKE '%word%', sql server compares without case so no ToLower needed
+        return _context.Notes
+            .Where(n => n.Title.Contains(keyword) || n.Content.Contains(keyword))
+            .ToList();
     }
 }
