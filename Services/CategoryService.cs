@@ -38,6 +38,8 @@ public class CategoryService : ICategoryService{
         }
 
         var category = DtoMapper.ToCategory(dto);
+        category.CreatedAt = DateTime.Now;
+        category.TenantId = 1;//temp till jwt (assignment 8), seeded tenant
         var created = _categoryRepository.Add(category);
         return DtoMapper.ToCategoryResponse(created);
     }

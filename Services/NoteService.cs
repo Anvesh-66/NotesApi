@@ -81,6 +81,10 @@ public class NoteService : INoteService{
 
         var note = DtoMapper.ToNote(dto);
         note.CreatedAt = DateTime.Now;
+        note.UpdatedAt = note.CreatedAt;
+        //temp till jwt (assignment 8), seeded tenant and user
+        note.TenantId = 1;
+        note.CreatedByUserId = 1;
         var created = _noteRepository.Add(note);
         return DtoMapper.ToNoteResponse(created, category.Name);
     }

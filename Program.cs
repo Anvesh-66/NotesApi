@@ -2,6 +2,7 @@ using NotesApi.Services;
 using NotesApi.Middleware;
 using NotesApi.Model;
 using NotesApi.Data;
+using Microsoft.EntityFrameworkCore;
 using NotesApi.Repositories;
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,8 +14,9 @@ builder.Services.AddControllers(options =>
 
 builder.Services.AddSwaggerGen();
 
-//store is singleton because it holds the data, rest are scoped (explained in README)
-builder.Services.AddSingleton<InMemoryDataStore>();
+//real database, scoped = one per request (EF does that by default)
+builder.Services.AddDbContext<AppDbContext>(options =>
+ options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<INoteRepository, NoteRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<INoteService, NoteService>();
