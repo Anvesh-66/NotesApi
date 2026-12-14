@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="NotesApi.API/NotesApi.API.csproj" />
+  <Project Path="NotesApi.BLL/NotesApi.BLL.csproj" />
+  <Project Path="NotesApi.DAL/NotesApi.DAL.csproj" />
+</Solution>
