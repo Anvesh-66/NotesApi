@@ -2,9 +2,9 @@ namespace NotesApi.Repositories;
 using NotesApi.Model;
 
 public interface ICategoryRepository{
-    List<Category> GetAll();
-    Category? GetById(int id);
-    Category Add(Category category);
-    bool Update(Category category);
-    bool Delete(int id);
+    Task<List<Category>> GetAllAsync(CancellationToken ct);
+    Task<Category?> GetByIdAsync(int id,CancellationToken ct);
+    Task<Category> AddAsync(Category category,CancellationToken ct);
+    Task<bool> UpdateAsync(Category category,CancellationToken ct);
+    Task<bool> DeleteAsync(int id,CancellationToken ct);
 }

@@ -16,22 +16,23 @@ public class NoteService : INoteService{
         _maxNotes = options.Value.MaxNotes;
     }
 
-    public List<NoteResponseDto> GetAll(int? categoryId, string? search, bool includeArchived){
+    public async Task<List<NoteResponseDto>> GetAllAsync(int? categoryId, string? search, bool includeArchived, CancellationToken ct){
         List<Note> notes;
         if (!string.IsNullOrWhiteSpace(search))
         {
-            notes = _noteRepository.Search(search.Trim());
+            notes = await _noteRepository.SearchAsync(search.Trim(), ct);
         }
         else if (categoryId != null)
         {
-            notes = _noteRepository.GetByCategoryId(categoryId.Value);
+            notes = await _noteRepository.GetByCategoryIdAsync(categoryId.Value, ct);
         }
         else
         {
-            notes = _noteRepository.GetAll();
+            notes = await _noteRepository.GetAllAsync(ct);
         }
 
         //search and categoryId can come together, and archived ones are hidden by default
+        //this Where is on a List already in memory, not on the db, so no async here
         var filtered = notes
             .Where(notes => includeArchived || !notes.IsArchived)
             .Where(note => categoryId == null || note.CategoryId == categoryId.Value)
@@ -40,7 +41,8 @@ public class NoteService : INoteService{
         filtered.Sort(CompareNewestFirst);
 
         //getting all category names once instead of asking repository for every note
-          var categoryNames = _categoryRepository.GetAll().ToDictionary(category => category.Id, category => category.Name);
+        var categories = await _categoryRepository.GetAllAsync(ct);
+        var categoryNames = categories.ToDictionary(category => category.Id, category => category.Name);
         var result = new List<NoteResponseDto>();
         foreach (var note in filtered)
         {
@@ -54,12 +56,12 @@ public class NoteService : INoteService{
         return result;
     }
 
-    public NoteResponseDto GetById(int id){
-        var note = FindNote(id);
-        return ToResponse(note);
+    public async Task<NoteResponseDto> GetByIdAsync(int id, CancellationToken ct){
+        var note = await FindNoteAsync(id, ct);
+        return await ToResponseAsync(note, ct);
     }
 
- public NoteResponseDto Create(CreateNoteDto dto){
+ public async Task<NoteResponseDto> CreateAsync(CreateNoteDto dto, CancellationToken ct){
         if (string.IsNullOrWhiteSpace(dto.Title))
         {
             throw new ValidationException("Title is required.");
@@ -68,13 +70,14 @@ public class NoteService : INoteService{
         {
             dto.Content = "";
         }
-        var category = _categoryRepository.GetById(dto.CategoryId);
+        var category = await _categoryRepository.GetByIdAsync(dto.CategoryId, ct);
         if (category == null)
         {
             throw new ValidationException("Category with id " + dto.CategoryId + " does not exist.");
         }
         //same limit as assignment 1, value comes from appsettings
-        if (_noteRepository.GetAll().Count >= _maxNotes)
+        var allNotes = await _noteRepository.GetAllAsync(ct);
+        if (allNotes.Count >= _maxNotes)
         {
             throw new ValidationException("Maximum number of notes reached.");
         }
@@ -85,12 +88,12 @@ public class NoteService : INoteService{
         //temp till jwt (assignment 8), seeded tenant and user
         note.TenantId = 1;
         note.CreatedByUserId = 1;
-        var created = _noteRepository.Add(note);
+        var created = await _noteRepository.AddAsync(note, ct);
         return DtoMapper.ToNoteResponse(created, category.Name);
     }
 
-    public NoteResponseDto Update(int id, UpdateNoteDto dto){
-        var note = FindNote(id);
+    public async Task<NoteResponseDto> UpdateAsync(int id, UpdateNoteDto dto, CancellationToken ct){
+        var note = await FindNoteAsync(id, ct);
         if (string.IsNullOrWhiteSpace(dto.Title))
         {
             throw new ValidationException("Title is required.");
@@ -100,7 +103,7 @@ public class NoteService : INoteService{
             dto.Content = "";
         }
         //category must exist before the note is moved to it
-        var category = _categoryRepository.GetById(dto.CategoryId);
+        var category = await _categoryRepository.GetByIdAsync(dto.CategoryId, ct);
         if (category == null)
         {
             throw new ValidationException("Category with id " + dto.CategoryId + " does not exist.");
@@ -111,35 +114,36 @@ public class NoteService : INoteService{
         note.CategoryId = dto.CategoryId;
         note.IsArchived = dto.IsArchived;
         note.UpdatedAt = DateTime.Now;
-        _noteRepository.Update(note);
+        await _noteRepository.UpdateAsync(note, ct);
         return DtoMapper.ToNoteResponse(note, category.Name);
     }
 
-    public void Delete(int id){
-        var deleted = _noteRepository.Delete(id);
+    public async Task DeleteAsync(int id, CancellationToken ct){
+        var deleted = await _noteRepository.DeleteAsync(id, ct);
         if (!deleted)
         {
             throw new NotFoundException("Note with id " + id + " was not found.");
         }
     }
 
-    public NoteResponseDto Archive(int id){
-        return SetArchived(id, true);
+    public async Task<NoteResponseDto> ArchiveAsync(int id, CancellationToken ct){
+        return await SetArchivedAsync(id, true, ct);
     }
-    public NoteResponseDto Unarchive(int id){
-        return SetArchived(id, false);
+    public async Task<NoteResponseDto> UnarchiveAsync(int id, CancellationToken ct){
+        return await SetArchivedAsync(id, false, ct);
     }
 
-    private NoteResponseDto SetArchived(int id, bool isArchived){
-        var note = FindNote(id);
+    //private helpers call the repository too, so they have to be async as well
+    private async Task<NoteResponseDto> SetArchivedAsync(int id, bool isArchived, CancellationToken ct){
+        var note = await FindNoteAsync(id, ct);
         note.IsArchived = isArchived;
         note.UpdatedAt = DateTime.Now;
-        _noteRepository.Update(note);
-        return ToResponse(note);
+        await _noteRepository.UpdateAsync(note, ct);
+        return await ToResponseAsync(note, ct);
     }
 
-    private Note FindNote(int id){
-        var note = _noteRepository.GetById(id);
+    private async Task<Note> FindNoteAsync(int id, CancellationToken ct){
+        var note = await _noteRepository.GetByIdAsync(id, ct);
         if (note == null)
         {
             throw new NotFoundException("Note with id " + id + " was not found.");
@@ -147,9 +151,9 @@ public class NoteService : INoteService{
         return note;
     }
 
-    private NoteResponseDto ToResponse(Note note){
+    private async Task<NoteResponseDto> ToResponseAsync(Note note, CancellationToken ct){
         string name = "";
-        var category = _categoryRepository.GetById(note.CategoryId);
+        var category = await _categoryRepository.GetByIdAsync(note.CategoryId, ct);
         if (category != null)
         {
             name = category.Name;
@@ -157,7 +161,7 @@ public class NoteService : INoteService{
         return DtoMapper.ToNoteResponse(note, name);
     }
 
-    //for List.Sort, b before a gives newest first
+    //for List.Sort, b before a gives newest first. no db here so it stays normal
     private static int CompareNewestFirst(Note a, Note b){
         int result = b.CreatedAt.CompareTo(a.CreatedAt);
         if (result == 0)

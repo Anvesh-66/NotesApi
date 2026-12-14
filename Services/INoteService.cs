@@ -2,11 +2,11 @@ namespace NotesApi.Services;
 using NotesApi.Dtos;
 
 public interface INoteService{
-    List<NoteResponseDto> GetAll(int? categoryId, string? search, bool includeArchived);
-    NoteResponseDto GetById(int id);
-    NoteResponseDto Create(CreateNoteDto dto);
-    NoteResponseDto Update(int id, UpdateNoteDto dto);
-    void Delete(int id);
-    NoteResponseDto Archive(int id);
-    NoteResponseDto Unarchive(int id);
+    Task<List<NoteResponseDto>> GetAllAsync(int? categoryId, string? search, bool includeArchived, CancellationToken ct);
+    Task<NoteResponseDto> GetByIdAsync(int id, CancellationToken ct);
+    Task<NoteResponseDto> CreateAsync(CreateNoteDto dto, CancellationToken ct);
+    Task<NoteResponseDto> UpdateAsync(int id, UpdateNoteDto dto, CancellationToken ct);
+    Task DeleteAsync(int id, CancellationToken ct);
+    Task<NoteResponseDto> ArchiveAsync(int id, CancellationToken ct);
+    Task<NoteResponseDto> UnarchiveAsync(int id, CancellationToken ct);
 }
