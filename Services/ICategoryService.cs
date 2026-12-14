@@ -2,8 +2,8 @@ namespace NotesApi.Services;
 using NotesApi.Dtos;
 
 public interface ICategoryService{
-    List<CategoryResponseDto> GetAll();
-    CategoryResponseDto Create(CreateCategoryDto dto);
-    void Delete(int id);
-    List<CategorySummaryDto> GetSummary();
+    Task<List<CategoryResponseDto>> GetAllAsync(CancellationToken ct);
+    Task<CategoryResponseDto> CreateAsync(CreateCategoryDto dto, CancellationToken ct);
+    Task DeleteAsync(int id, CancellationToken ct);//Task with no <T> = returns nothing, but can still be awaited
+    Task<List<CategorySummaryDto>> GetSummaryAsync(CancellationToken ct);
 }

@@ -12,16 +12,17 @@ public class CategoryService : ICategoryService{
         _noteRepository = noteRepository;
     }
 
-    public List<CategoryResponseDto> GetAll(){
+    //ct is not made here, it comes from the controller and just gets passed down
+    public async Task<List<CategoryResponseDto>> GetAllAsync(CancellationToken ct){
         var result = new List<CategoryResponseDto>();
-        foreach (var category in _categoryRepository.GetAll())
+        foreach (var category in await _categoryRepository.GetAllAsync(ct))
         {
             result.Add(DtoMapper.ToCategoryResponse(category));
         }
         return result;
     }
 
-    public CategoryResponseDto Create(CreateCategoryDto dto){
+    public async Task<CategoryResponseDto> CreateAsync(CreateCategoryDto dto, CancellationToken ct){
         if (string.IsNullOrWhiteSpace(dto.Name))
         {
             throw new ValidationException("Category name is required.");
@@ -29,7 +30,7 @@ public class CategoryService : ICategoryService{
         dto.Name = dto.Name.Trim();
 
         //"work" and "Work" should be treated as same name
-        foreach (var existing in _categoryRepository.GetAll())
+        foreach (var existing in await _categoryRepository.GetAllAsync(ct))
         {
             if (existing.Name.ToLower() == dto.Name.ToLower())
             {
@@ -40,29 +41,30 @@ public class CategoryService : ICategoryService{
         var category = DtoMapper.ToCategory(dto);
         category.CreatedAt = DateTime.Now;
         category.TenantId = 1;//temp till jwt (assignment 8), seeded tenant
-        var created = _categoryRepository.Add(category);
+        var created = await _categoryRepository.AddAsync(category, ct);
         return DtoMapper.ToCategoryResponse(created);
     }
 
-    public void Delete(int id){
-        var category = _categoryRepository.GetById(id);
+    //returned void before, so now just Task
+    public async Task DeleteAsync(int id, CancellationToken ct){
+        var category = await _categoryRepository.GetByIdAsync(id, ct);
         if (category == null)
         {
             throw new NotFoundException("Category with id " + id + " was not found.");
         }
         //cannot delete if notes are still using this category
-        var notes = _noteRepository.GetByCategoryId(id);
+        var notes = await _noteRepository.GetByCategoryIdAsync(id, ct);
         if (notes.Count > 0)
         {
             throw new ValidationException("Category still has notes, so it cannot be deleted.");
         }
-        _categoryRepository.Delete(id);
+        await _categoryRepository.DeleteAsync(id, ct);
     }
 
-    public List<CategorySummaryDto> GetSummary(){
+    public async Task<List<CategorySummaryDto>> GetSummaryAsync(CancellationToken ct){
         //key = category id, value = how many notes are in it
         var counts = new Dictionary<int, int>();
-        foreach (var note in _noteRepository.GetAll())
+        foreach (var note in await _noteRepository.GetAllAsync(ct))
         {
             if (counts.ContainsKey(note.CategoryId))
             {
@@ -75,7 +77,7 @@ public class CategoryService : ICategoryService{
         }
 
         var result = new List<CategorySummaryDto>();
-        foreach (var category in _categoryRepository.GetAll())
+        foreach (var category in await _categoryRepository.GetAllAsync(ct))
         {
             int count = 0;
             if (counts.ContainsKey(category.Id))

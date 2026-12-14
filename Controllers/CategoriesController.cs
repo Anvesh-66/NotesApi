@@ -14,19 +14,20 @@ public CategoriesController(ICategoryService categoryService)
     _categoryService = categoryService;
 }
 
+//ct is filled by asp.net itself, it fires if the client closes the request. not shown in swagger
 [HttpGet]
 [ProducesResponseType(typeof(List<CategoryResponseDto>), StatusCodes.Status200OK)]
-public IActionResult GetAll(){
-    return Ok(_categoryService.GetAll());
+public async Task<IActionResult> GetAll(CancellationToken ct){
+    return Ok(await _categoryService.GetAllAsync(ct));
 }
 
 [HttpPost]
 [ProducesResponseType(typeof(CategoryResponseDto), StatusCodes.Status201Created)]
 [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
 [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status409Conflict)]
-public IActionResult Create(CreateCategoryDto dto)
+public async Task<IActionResult> Create(CreateCategoryDto dto, CancellationToken ct)
 {
-    var created = _categoryService.Create(dto);
+    var created = await _categoryService.CreateAsync(dto, ct);
     //there is no GET /categories/{id} so giving the location url directly
     return Created("/categories/" + created.Id, created);
 }
@@ -34,15 +35,16 @@ public IActionResult Create(CreateCategoryDto dto)
 [ProducesResponseType(StatusCodes.Status204NoContent)]
 [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
 [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
-public IActionResult Delete(int id)
+public async Task<IActionResult> Delete(int id, CancellationToken ct)
 {
-    _categoryService.Delete(id);
+    //service gives back plain Task, nothing to keep, just wait till its done
+    await _categoryService.DeleteAsync(id, ct);
     return NoContent();
 }
 
 [HttpGet("summary")]
 [ProducesResponseType(typeof(List<CategorySummaryDto>), StatusCodes.Status200OK)]
-public IActionResult GetSummary(){
-    return Ok(_categoryService.GetSummary());
+public async Task<IActionResult> GetSummary(CancellationToken ct){
+    return Ok(await _categoryService.GetSummaryAsync(ct));
 }
 }
