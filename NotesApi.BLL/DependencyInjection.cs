@@ -1,0 +1,27 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NotesApi.BLL.Services;
+using NotesApi.BLL.Settings;
+using NotesApi.DAL;
+
+namespace NotesApi.BLL;
+
+//bll registers its own stuff and asks the dal to register itself
+//so the api only calls this one method and never sees the dal
+public static class DependencyInjection
+{
+    public static IServiceCollection AddBusinessLogic(this IServiceCollection services, IConfiguration configuration)
+    {
+        //connection string still lives in the api's appsettings, we just pass it down
+        var connectionString = configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is missing in appsettings.");
+        services.AddDataAccess(connectionString);
+
+        services.AddScoped<INoteService, NoteService>();
+        services.AddScoped<ICategoryService, CategoryService>();
+        //MaxNotes comes from appsettings
+        services.Configure<NoteSettings>(configuration.GetSection("NoteSettings"));
+
+        return services;
+    }
+}

@@ -1,0 +1,50 @@
+namespace NotesApi.DAL.Repositories;
+using Microsoft.EntityFrameworkCore;
+using NotesApi.DAL.Entities;
+using NotesApi.DAL.Data;
+public class CategoryRepository : ICategoryRepository{
+    private readonly AppDbContext _context;
+    public CategoryRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+  public async Task<List<Category>> GetAllAsync(CancellationToken ct){
+    return await _context.Categories.ToListAsync(ct);
+}
+
+    public async Task<Category?> GetByIdAsync(int id, CancellationToken ct){
+     //Find looks by primary key, gives null if not there
+     //key goes inside an array, else ct would be taken as a 2nd key
+        return await _context.Categories.FindAsync(new object[] { id }, ct);
+    }
+    public async Task<Category> AddAsync(Category category, CancellationToken ct)
+    {
+        //Add only marks it as "to insert" in memory, so no async needed here
+        _context.Categories.Add(category);
+        //this one actually sends the INSERT to sql server
+        await _context.SaveChangesAsync(ct);
+        //id is filled by sql server after save
+        return category;
+
+    }
+    public async Task<bool> UpdateAsync(Category category, CancellationToken ct){
+        //false if that id is not in the table
+        if (!await _context.Categories.AnyAsync(c => c.Id == category.Id, ct))
+        {
+            return false;
+        }
+        _context.Categories.Update(category);
+        await _context.SaveChangesAsync(ct);
+        return true;
+    }
+        public async Task<bool> DeleteAsync(int id, CancellationToken ct){
+        var category = await _context.Categories.FindAsync(new object[] { id }, ct);
+        if (category == null)
+        {
+            return false;
+        }
+        _context.Categories.Remove(category);
+        await _context.SaveChangesAsync(ct);
+        return true;
+    }
+}
