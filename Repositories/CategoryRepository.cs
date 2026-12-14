@@ -1,4 +1,5 @@
 namespace NotesApi.Repositories;
+using Microsoft.EntityFrameworkCore;
 using NotesApi.Model;
 using NotesApi.Data;
 public class CategoryRepository : ICategoryRepository{
@@ -7,39 +8,43 @@ public class CategoryRepository : ICategoryRepository{
     {
         _context = context;
     }
-     public List<Category> GetAll(){
-        return _context.Categories.ToList();
-    }
-    public Category? GetById(int id){
+  public async Task<List<Category>> GetAllAsync(CancellationToken ct){
+    return await _context.Categories.ToListAsync(ct);
+}
+
+    public async Task<Category?> GetByIdAsync(int id, CancellationToken ct){
      //Find looks by primary key, gives null if not there
-        return _context.Categories.Find(id);
+     //key goes inside an array, else ct would be taken as a 2nd key
+        return await _context.Categories.FindAsync(new object[] { id }, ct);
     }
-    public Category Add(Category category)
+    public async Task<Category> AddAsync(Category category, CancellationToken ct)
     {
+        //Add only marks it as "to insert" in memory, so no async needed here
         _context.Categories.Add(category);
-                _context.SaveChanges();
+        //this one actually sends the INSERT to sql server
+        await _context.SaveChangesAsync(ct);
         //id is filled by sql server after save
         return category;
 
     }
-    public bool Update(Category category){
+    public async Task<bool> UpdateAsync(Category category, CancellationToken ct){
         //false if that id is not in the table
-        if (!_context.Categories.Any(c => c.Id == category.Id))
+        if (!await _context.Categories.AnyAsync(c => c.Id == category.Id, ct))
         {
             return false;
         }
         _context.Categories.Update(category);
-        _context.SaveChanges();
+        await _context.SaveChangesAsync(ct);
         return true;
     }
-        public bool Delete(int id){
-        var category = _context.Categories.Find(id);
+        public async Task<bool> DeleteAsync(int id, CancellationToken ct){
+        var category = await _context.Categories.FindAsync(new object[] { id }, ct);
         if (category == null)
         {
             return false;
         }
         _context.Categories.Remove(category);
-        _context.SaveChanges();
+        await _context.SaveChangesAsync(ct);
         return true;
     }
 }
