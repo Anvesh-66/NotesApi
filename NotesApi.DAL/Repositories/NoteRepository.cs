@@ -1,4 +1,5 @@
 namespace NotesApi.DAL.Repositories;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using NotesApi.DAL.Entities;
 using NotesApi.DAL.Data;
@@ -48,10 +49,36 @@ public class NoteRepository : INoteRepository{
     public async Task<List<Note>> GetByCategoryIdAsync(int categoryId, CancellationToken ct){
         return await _context.Notes.Where(n => n.CategoryId == categoryId).ToListAsync(ct);
     }
-    public async Task<List<Note>> SearchAsync(string keyword, CancellationToken ct){
-        //Contains becomes LIKE '%word%', sql server compares without case so no ToLower needed
-        return await _context.Notes
-            .Where(n => n.Title.Contains(keyword) || n.Content.Contains(keyword))
+    //every Where only adds to the query, nothing runs till ToListAsync, so it all becomes ONE sql
+    public async Task<List<T>> GetListAsync<T>(int? categoryId, string? search, bool includeArchived, CancellationToken ct){
+        var query = _context.Notes.AsQueryable();
+        if (!includeArchived)
+        {
+            query = query.Where(n => !n.IsArchived);
+        }
+        if (categoryId != null)
+        {
+            query = query.Where(n => n.CategoryId == categoryId.Value);
+        }
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            //Contains becomes LIKE '%word%', sql server compares without case so no ToLower needed
+            query = query.Where(n => n.Title.Contains(search) || n.Content.Contains(search));
+        }
+        //newest first, same id rule as before when two have same time
+        //ProjectToType last: after it the query is about dtos, not entities anymore
+        return await query
+            .OrderByDescending(n => n.CreatedAt)
+            .ThenByDescending(n => n.Id)
+            .ProjectToType<T>()
             .ToListAsync(ct);
+    }
+
+    //like GetByIdAsync but gives the dto straight from sql (with the category join)
+    public async Task<T?> GetByIdAsync<T>(int id, CancellationToken ct){
+        return await _context.Notes
+            .Where(n => n.Id == id)
+            .ProjectToType<T>()
+            .FirstOrDefaultAsync(ct);
     }
 }

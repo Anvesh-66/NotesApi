@@ -1,4 +1,5 @@
 namespace NotesApi.DAL.Repositories;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using NotesApi.DAL.Entities;
 using NotesApi.DAL.Data;
@@ -11,6 +12,13 @@ public class CategoryRepository : ICategoryRepository{
   public async Task<List<Category>> GetAllAsync(CancellationToken ct){
     return await _context.Categories.ToListAsync(ct);
 }
+    //dal does not know the dtos, it just projects to T using the rules the bll loaded into mapster
+    public async Task<List<T>> GetAllAsync<T>(CancellationToken ct){
+        return await _context.Categories
+            .OrderBy(c => c.Id)
+            .ProjectToType<T>()
+            .ToListAsync(ct);
+    }
 
     public async Task<Category?> GetByIdAsync(int id, CancellationToken ct){
      //Find looks by primary key, gives null if not there

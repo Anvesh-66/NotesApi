@@ -8,5 +8,7 @@ public interface INoteRepository{
     Task<bool> UpdateAsync(Note note, CancellationToken ct);
     Task<bool> DeleteAsync(int id, CancellationToken ct);
     Task<List<Note>> GetByCategoryIdAsync(int categoryId, CancellationToken ct);
-    Task<List<Note>> SearchAsync(string keyword, CancellationToken ct);
+    //T = whatever dto the bll asks for, filters + sorting + mapping all go in one sql query
+    Task<List<T>> GetListAsync<T>(int? categoryId, string? search, bool includeArchived, CancellationToken ct);
+    Task<T?> GetByIdAsync<T>(int id, CancellationToken ct);
 }
