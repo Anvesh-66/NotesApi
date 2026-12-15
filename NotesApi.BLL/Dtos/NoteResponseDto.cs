@@ -7,6 +7,8 @@ public class NoteResponseDto
     public string Title {get;set;}=string.Empty;
     public string Content {get;set;}=string.Empty;
     public string CategoryName {get;set;}=string.Empty;//name instead of CategoryId
+    public string? TagName {get;set;}//null when the note has no tag
+    public bool IsArchived {get;set;}
     public DateTime CreatedAt {get;set;}
     public DateTime? UpdatedAt {get;set;}
 }

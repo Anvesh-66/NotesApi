@@ -1,3 +1,4 @@
+using Mapster;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NotesApi.BLL.Services;
@@ -21,6 +22,8 @@ public static class DependencyInjection
         services.AddScoped<ICategoryService, CategoryService>();
         //MaxNotes comes from appsettings
         services.Configure<NoteSettings>(configuration.GetSection("NoteSettings"));
+        //finds every IRegister class in the bll (MappingConfig) and loads its rules once at startup
+        TypeAdapterConfig.GlobalSettings.Scan(typeof(DependencyInjection).Assembly);
 
         return services;
     }

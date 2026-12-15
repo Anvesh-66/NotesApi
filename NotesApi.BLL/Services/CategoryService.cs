@@ -1,8 +1,10 @@
 namespace NotesApi.BLL.Services;
 using NotesApi.BLL.Dtos;
-using NotesApi.BLL.Mappers;
 using NotesApi.BLL.Exceptions;
+using NotesApi.DAL.Entities;
 using NotesApi.DAL.Repositories;
+using Mapster;
+
 public class CategoryService : ICategoryService{
     private readonly ICategoryRepository _categoryRepository;
     private readonly INoteRepository _noteRepository;
@@ -14,12 +16,8 @@ public class CategoryService : ICategoryService{
 
     //ct is not made here, it comes from the controller and just gets passed down
     public async Task<List<CategoryResponseDto>> GetAllAsync(CancellationToken ct){
-        var result = new List<CategoryResponseDto>();
-        foreach (var category in await _categoryRepository.GetAllAsync(ct))
-        {
-            result.Add(DtoMapper.ToCategoryResponse(category));
-        }
-        return result;
+        //list -> ProjectToType in the repository, sql only selects Id and Name
+        return await _categoryRepository.GetAllAsync<CategoryResponseDto>(ct);
     }
 
     public async Task<CategoryResponseDto> CreateAsync(CreateCategoryDto dto, CancellationToken ct){
@@ -38,11 +36,12 @@ public class CategoryService : ICategoryService{
             }
         }
 
-        var category = DtoMapper.ToCategory(dto);
+        var category = dto.Adapt<Category>();
         category.CreatedAt = DateTime.Now;
         category.TenantId = 1;//temp till jwt (assignment 8), seeded tenant
         var created = await _categoryRepository.AddAsync(category, ct);
-        return DtoMapper.ToCategoryResponse(created);
+        //created is already in memory with Id and Name, nothing to join, so Adapt is enough
+        return created.Adapt<CategoryResponseDto>();
     }
 
     //returned void before, so now just Task
@@ -62,30 +61,7 @@ public class CategoryService : ICategoryService{
     }
 
     public async Task<List<CategorySummaryDto>> GetSummaryAsync(CancellationToken ct){
-        //key = category id, value = how many notes are in it
-        var counts = new Dictionary<int, int>();
-        foreach (var note in await _noteRepository.GetAllAsync(ct))
-        {
-            if (counts.ContainsKey(note.CategoryId))
-            {
-                counts[note.CategoryId]++;
-            }
-            else
-            {
-                counts[note.CategoryId] = 1;
-            }
-        }
-
-        var result = new List<CategorySummaryDto>();
-        foreach (var category in await _categoryRepository.GetAllAsync(ct))
-        {
-            int count = 0;
-            if (counts.ContainsKey(category.Id))
-            {
-                count = counts[category.Id];
-            }
-            result.Add(DtoMapper.ToCategorySummary(category, count));
-        }
-        return result;
+        //NoteCount = Notes.Count rule in MappingConfig, sql does the counting, no notes are loaded
+        return await _categoryRepository.GetAllAsync<CategorySummaryDto>(ct);
     }
 }
