@@ -12,6 +12,13 @@ public class CategoryRepository : ICategoryRepository{
   public async Task<List<Category>> GetAllAsync(CancellationToken ct){
     return await _context.Categories.ToListAsync(ct);
 }
+    //unfinished query on purpose (no ToListAsync), odata adds the client's $filter etc. before it runs
+    public IQueryable<T> Query<T>(){
+        //default by id like before, a client $orderby replaces this
+        return _context.Categories
+            .OrderBy(c => c.Id)
+            .ProjectToType<T>();
+    }
     //dal does not know the dtos, it just projects to T using the rules the bll loaded into mapster
     public async Task<List<T>> GetAllAsync<T>(CancellationToken ct){
         return await _context.Categories

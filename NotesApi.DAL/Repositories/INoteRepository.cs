@@ -11,4 +11,6 @@ public interface INoteRepository{
     //T = whatever dto the bll asks for, filters + sorting + mapping all go in one sql query
     Task<List<T>> GetListAsync<T>(int? categoryId, string? search, bool includeArchived, CancellationToken ct);
     Task<T?> GetByIdAsync<T>(int id, CancellationToken ct);
+    //not async: it only gives back the instructions, nothing is sent to the db here
+    IQueryable<T> Query<T>();
 }

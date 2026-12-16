@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OData.Query;
 using NotesApi.API.Dtos;
 using NotesApi.BLL.Dtos;
 using NotesApi.BLL.Services;
@@ -15,11 +16,12 @@ public CategoriesController(ICategoryService categoryService)
     _categoryService = categoryService;
 }
 
-//ct is filled by asp.net itself, it fires if the client closes the request. not shown in swagger
+//returns the unsent query, [EnableQuery] adds the client's $filter/$orderby/$top... from the url, then it runs as one sql
 [HttpGet]
+[EnableQuery]
 [ProducesResponseType(typeof(List<CategoryResponseDto>), StatusCodes.Status200OK)]
-public async Task<IActionResult> GetAll(CancellationToken ct){
-    return Ok(await _categoryService.GetAllAsync(ct));
+public IQueryable<CategoryResponseDto> GetAll(){
+    return _categoryService.Query();
 }
 
 [HttpPost]
@@ -43,9 +45,11 @@ public async Task<IActionResult> Delete(int id, CancellationToken ct)
     return NoContent();
 }
 
+//same idea, so the client can also filter/sort the counts, e.g. $filter=NoteCount gt 0
 [HttpGet("summary")]
+[EnableQuery]
 [ProducesResponseType(typeof(List<CategorySummaryDto>), StatusCodes.Status200OK)]
-public async Task<IActionResult> GetSummary(CancellationToken ct){
-    return Ok(await _categoryService.GetSummaryAsync(ct));
+public IQueryable<CategorySummaryDto> GetSummary(){
+    return _categoryService.QuerySummary();
 }
 }

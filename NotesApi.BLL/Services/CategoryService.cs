@@ -20,6 +20,16 @@ public class CategoryService : ICategoryService{
         return await _categoryRepository.GetAllAsync<CategoryResponseDto>(ct);
     }
 
+    //categories shaped as CategoryResponseDto, NOT run yet, the controller hands it to odata
+    public IQueryable<CategoryResponseDto> Query(){
+        return _categoryRepository.Query<CategoryResponseDto>();
+    }
+
+    //same slip but in the summary shape, NoteCount = Notes.Count rule becomes a COUNT in the sql
+    public IQueryable<CategorySummaryDto> QuerySummary(){
+        return _categoryRepository.Query<CategorySummaryDto>();
+    }
+
     public async Task<CategoryResponseDto> CreateAsync(CreateCategoryDto dto, CancellationToken ct){
         if (string.IsNullOrWhiteSpace(dto.Name))
         {

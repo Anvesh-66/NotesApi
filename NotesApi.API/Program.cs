@@ -1,12 +1,15 @@
 using NotesApi.API.Middleware;
 using NotesApi.BLL;
+using Microsoft.AspNetCore.OData;
 var builder = WebApplication.CreateBuilder(args);
 
 //without this option asp.net itself rejects empty strings before my service validation runs
 builder.Services.AddControllers(options =>
 {
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
-});
+})
+//odata is off by default, this says which $ words clients can use, $top can be max 50
+.AddOData(options => options.Select().Filter().OrderBy().Count().SetMaxTop(50));
 
 builder.Services.AddSwaggerGen();
 
