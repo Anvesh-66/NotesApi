@@ -74,6 +74,15 @@ public class NoteRepository : INoteRepository{
             .ToListAsync(ct);
     }
 
+    //unfinished query on purpose (no ToListAsync), odata adds the client's $filter etc. before it runs
+    public IQueryable<T> Query<T>(){
+        //default newest first like before, a client $orderby replaces this
+        return _context.Notes
+            .OrderByDescending(n => n.CreatedAt)
+            .ThenByDescending(n => n.Id)
+            .ProjectToType<T>();
+    }
+
     //like GetByIdAsync but gives the dto straight from sql (with the category join)
     public async Task<T?> GetByIdAsync<T>(int id, CancellationToken ct){
         return await _context.Notes

@@ -3,6 +3,9 @@ using NotesApi.BLL.Dtos;
 
 public interface ICategoryService{
     Task<List<CategoryResponseDto>> GetAllAsync(CancellationToken ct);
+    //instructions only (IQueryable), odata finishes them, so no Task and no ct
+    IQueryable<CategoryResponseDto> Query();
+    IQueryable<CategorySummaryDto> QuerySummary();
     Task<CategoryResponseDto> CreateAsync(CreateCategoryDto dto, CancellationToken ct);
     Task DeleteAsync(int id, CancellationToken ct);//Task with no <T> = returns nothing, but can still be awaited
     Task<List<CategorySummaryDto>> GetSummaryAsync(CancellationToken ct);

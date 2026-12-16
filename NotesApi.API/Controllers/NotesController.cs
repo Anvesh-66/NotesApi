@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OData.Query;
 using NotesApi.API.Dtos;
 using NotesApi.BLL.Dtos;
 using NotesApi.BLL.Services;
@@ -15,12 +16,12 @@ public NotesController(INoteService noteService)
     _noteService = noteService;
 }
 
-//ct is filled by asp.net itself, it fires if the client closes the request. not shown in swagger
+//returns the unsent query, [EnableQuery] adds the client's $filter/$orderby/$top... from the url, then it runs as one sql
 [HttpGet]
+[EnableQuery]
 [ProducesResponseType(typeof(List<NoteResponseDto>), StatusCodes.Status200OK)]
-public async Task<IActionResult> GetAll([FromQuery] int? categoryId, [FromQuery] string? search, CancellationToken ct, [FromQuery] bool includeArchived = false){
-    return Ok(await _noteService.GetAllAsync(categoryId, search, includeArchived, ct));
-
+public IQueryable<NoteResponseDto> GetAll(){
+    return _noteService.Query();
 }
 [HttpGet("{id}")]
 [ProducesResponseType(typeof(NoteResponseDto), StatusCodes.Status200OK)]

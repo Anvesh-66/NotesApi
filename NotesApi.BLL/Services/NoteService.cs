@@ -24,6 +24,11 @@ public class NoteService : INoteService{
         return await _noteRepository.GetListAsync<NoteResponseDto>(categoryId, keyword, includeArchived, ct);
     }
 
+    //notes shaped as NoteResponseDto (mapster), NOT run yet, the controller hands it to odata
+    public IQueryable<NoteResponseDto> Query(){
+        return _noteRepository.Query<NoteResponseDto>();
+    }
+
     public async Task<NoteResponseDto> GetByIdAsync(int id, CancellationToken ct){
         return await GetResponseAsync(id, ct);
     }
