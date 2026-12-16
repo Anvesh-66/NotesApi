@@ -5,6 +5,7 @@ using NotesApi.BLL.Dtos;
 using NotesApi.BLL.Exceptions;
 using NotesApi.DAL.Repositories;
 using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
 using Mapster;
 public class NoteService : INoteService{
     private readonly INoteRepository _noteRepository;
@@ -76,6 +77,11 @@ public class NoteService : INoteService{
         {
             dto.Content = "";
         }
+        //without the version we cant tell if someone else saved in between
+        if (dto.RowVersion == null || dto.RowVersion.Length == 0)
+        {
+            throw new ValidationException("RowVersion is required. Get the note first and send its rowVersion back.");
+        }
         //category must exist before the note is moved to it
         var category = await _categoryRepository.GetByIdAsync(dto.CategoryId, ct);
         if (category == null)
@@ -83,10 +89,19 @@ public class NoteService : INoteService{
             throw new ValidationException("Category with id " + dto.CategoryId + " does not exist.");
         }
 
-        //copies Title, Content, CategoryId, IsArchived ONTO the note we already loaded
+        //copies Title, Content, CategoryId, IsArchived and the client's RowVersion ONTO the note we already loaded
         dto.Adapt(note);
         note.UpdatedAt = DateTime.Now;
-        await _noteRepository.UpdateAsync(note, ct);
+        try
+        {
+            await _noteRepository.UpdateAsync(note, ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            //0 rows updated = rowversion did not match = someone saved after this client loaded the note
+            throw new ConflictException("This note was changed by someone else. Reload it and try again.");
+        }
+        //read back so the client gets the NEW rowversion for its next save
         return await GetResponseAsync(id, ct);
     }
 

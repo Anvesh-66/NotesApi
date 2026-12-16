@@ -11,4 +11,6 @@ public class NoteResponseDto
     public bool IsArchived {get;set;}
     public DateTime CreatedAt {get;set;}
     public DateTime? UpdatedAt {get;set;}
+    //version of the note, changes on every save. client must send it back on PUT (shows as base64 text in json)
+    public byte[] RowVersion {get;set;}=Array.Empty<byte>();
 }
