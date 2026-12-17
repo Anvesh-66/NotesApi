@@ -31,6 +31,10 @@ public class NoteRepository : INoteRepository{
             return false;
         }
         _context.Notes.Update(note);
+        //concurrency: ef checks WHERE RowVersion = OriginalValue, and OriginalValue is what it loaded from the db.
+        //set it to the version the client had (note.RowVersion), else an old copy would still overwrite
+        _context.Entry(note).Property(n => n.RowVersion).OriginalValue = note.RowVersion;
+        //0 rows updated (version changed) -> ef throws DbUpdateConcurrencyException, service turns it into 409
         await _context.SaveChangesAsync(ct);
         return true;
     }

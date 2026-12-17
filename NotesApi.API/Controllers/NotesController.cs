@@ -43,6 +43,7 @@ public async Task<IActionResult> Create(CreateNoteDto dto, CancellationToken ct)
 [ProducesResponseType(typeof(NoteResponseDto), StatusCodes.Status200OK)]
 [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
 [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status409Conflict)]
 public async Task<IActionResult> Update(int id, UpdateNoteDto dto, CancellationToken ct)
 {
     return Ok(await _noteService.UpdateAsync(id, dto, ct));
