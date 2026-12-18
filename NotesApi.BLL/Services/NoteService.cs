@@ -7,15 +7,20 @@ using NotesApi.DAL.Repositories;
 using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Mapster;
+using FluentValidation;
 public class NoteService : INoteService{
     private readonly INoteRepository _noteRepository;
     private readonly ICategoryRepository _categoryRepository;
     private readonly int _maxNotes;
+    private readonly IValidator<CreateNoteDto> _createValidator;
+    private readonly IValidator<UpdateNoteDto> _updateValidator;
 
-    public NoteService(INoteRepository noteRepository, ICategoryRepository categoryRepository, IOptions<NoteSettings> options){
+    public NoteService(INoteRepository noteRepository, ICategoryRepository categoryRepository, IOptions<NoteSettings> options, IValidator<CreateNoteDto> createValidator, IValidator<UpdateNoteDto> updateValidator){
         _noteRepository = noteRepository;
         _categoryRepository = categoryRepository;
         _maxNotes = options.Value.MaxNotes;
+        _createValidator = createValidator;
+        _updateValidator = updateValidator;
     }
 
     public async Task<List<NoteResponseDto>> GetAllAsync(int? categoryId, string? search, bool includeArchived, CancellationToken ct){
@@ -35,10 +40,8 @@ public class NoteService : INoteService{
     }
 
  public async Task<NoteResponseDto> CreateAsync(CreateNoteDto dto, CancellationToken ct){
-        if (string.IsNullOrWhiteSpace(dto.Title))
-        {
-            throw new ValidationException("Title is required.");
-        }
+        //input checks (required, length) live in CreateNoteDtoValidator, throws FluentValidation.ValidationException if bad
+        await _createValidator.ValidateAndThrowAsync(dto, ct);
         if (dto.Content == null)
         {
             dto.Content = "";
@@ -46,13 +49,13 @@ public class NoteService : INoteService{
         var category = await _categoryRepository.GetByIdAsync(dto.CategoryId, ct);
         if (category == null)
         {
-            throw new ValidationException("Category with id " + dto.CategoryId + " does not exist.");
+            throw new BusinessRuleException("Category with id " + dto.CategoryId + " does not exist.");
         }
         //same limit as assignment 1, value comes from appsettings
         var allNotes = await _noteRepository.GetAllAsync(ct);
         if (allNotes.Count >= _maxNotes)
         {
-            throw new ValidationException("Maximum number of notes reached.");
+            throw new BusinessRuleException("Maximum number of notes reached.");
         }
 
         //dto -> new Note, only Title/Content/CategoryId get copied (MappingConfig ignores the ids)
@@ -68,25 +71,17 @@ public class NoteService : INoteService{
     }
 
     public async Task<NoteResponseDto> UpdateAsync(int id, UpdateNoteDto dto, CancellationToken ct){
+        await _updateValidator.ValidateAndThrowAsync(dto, ct);
         var note = await FindNoteAsync(id, ct);
-        if (string.IsNullOrWhiteSpace(dto.Title))
-        {
-            throw new ValidationException("Title is required.");
-        }
         if (dto.Content == null)
         {
             dto.Content = "";
-        }
-        //without the version we cant tell if someone else saved in between
-        if (dto.RowVersion == null || dto.RowVersion.Length == 0)
-        {
-            throw new ValidationException("RowVersion is required. Get the note first and send its rowVersion back.");
         }
         //category must exist before the note is moved to it
         var category = await _categoryRepository.GetByIdAsync(dto.CategoryId, ct);
         if (category == null)
         {
-            throw new ValidationException("Category with id " + dto.CategoryId + " does not exist.");
+            throw new BusinessRuleException("Category with id " + dto.CategoryId + " does not exist.");
         }
 
         //copies Title, Content, CategoryId, IsArchived and the client's RowVersion ONTO the note we already loaded

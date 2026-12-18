@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OData.Query;
-using NotesApi.API.Dtos;
 using NotesApi.BLL.Dtos;
 using NotesApi.BLL.Services;
 
@@ -25,14 +24,14 @@ public IQueryable<NoteResponseDto> GetAll(){
 }
 [HttpGet("{id}")]
 [ProducesResponseType(typeof(NoteResponseDto), StatusCodes.Status200OK)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
 public async Task<IActionResult> GetById(int id, CancellationToken ct)
 {
     return Ok(await _noteService.GetByIdAsync(id, ct));
 }
 [HttpPost]
 [ProducesResponseType(typeof(NoteResponseDto), StatusCodes.Status201Created)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
+[ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
 public async Task<IActionResult> Create(CreateNoteDto dto, CancellationToken ct)
 {
     var created = await _noteService.CreateAsync(dto, ct);
@@ -41,16 +40,16 @@ public async Task<IActionResult> Create(CreateNoteDto dto, CancellationToken ct)
 }
 [HttpPut("{id}")]
 [ProducesResponseType(typeof(NoteResponseDto), StatusCodes.Status200OK)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status409Conflict)]
+[ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
 public async Task<IActionResult> Update(int id, UpdateNoteDto dto, CancellationToken ct)
 {
     return Ok(await _noteService.UpdateAsync(id, dto, ct));
 }
 [HttpDelete("{id}")]
 [ProducesResponseType(StatusCodes.Status204NoContent)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
 public async Task<IActionResult> Delete(int id, CancellationToken ct)
 {
     await _noteService.DeleteAsync(id, ct);
