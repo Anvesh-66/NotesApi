@@ -4,14 +4,17 @@ using NotesApi.BLL.Exceptions;
 using NotesApi.DAL.Entities;
 using NotesApi.DAL.Repositories;
 using Mapster;
+using FluentValidation;
 
 public class CategoryService : ICategoryService{
     private readonly ICategoryRepository _categoryRepository;
     private readonly INoteRepository _noteRepository;
+    private readonly IValidator<CreateCategoryDto> _createValidator;
 
-    public CategoryService(ICategoryRepository categoryRepository, INoteRepository noteRepository){
+    public CategoryService(ICategoryRepository categoryRepository, INoteRepository noteRepository, IValidator<CreateCategoryDto> createValidator){
         _categoryRepository = categoryRepository;
         _noteRepository = noteRepository;
+        _createValidator = createValidator;
     }
 
     //ct is not made here, it comes from the controller and just gets passed down
@@ -31,10 +34,7 @@ public class CategoryService : ICategoryService{
     }
 
     public async Task<CategoryResponseDto> CreateAsync(CreateCategoryDto dto, CancellationToken ct){
-        if (string.IsNullOrWhiteSpace(dto.Name))
-        {
-            throw new ValidationException("Category name is required.");
-        }
+        await _createValidator.ValidateAndThrowAsync(dto, ct);
         dto.Name = dto.Name.Trim();
 
         //"work" and "Work" should be treated as same name
@@ -65,7 +65,7 @@ public class CategoryService : ICategoryService{
         var notes = await _noteRepository.GetByCategoryIdAsync(id, ct);
         if (notes.Count > 0)
         {
-            throw new ValidationException("Category still has notes, so it cannot be deleted.");
+            throw new BusinessRuleException("Category still has notes, so it cannot be deleted.");
         }
         await _categoryRepository.DeleteAsync(id, ct);
     }

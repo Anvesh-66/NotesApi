@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OData.Query;
-using NotesApi.API.Dtos;
 using NotesApi.BLL.Dtos;
 using NotesApi.BLL.Services;
 
@@ -26,8 +25,8 @@ public IQueryable<CategoryResponseDto> GetAll(){
 
 [HttpPost]
 [ProducesResponseType(typeof(CategoryResponseDto), StatusCodes.Status201Created)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status409Conflict)]
+[ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
 public async Task<IActionResult> Create(CreateCategoryDto dto, CancellationToken ct)
 {
     var created = await _categoryService.CreateAsync(dto, ct);
@@ -36,8 +35,8 @@ public async Task<IActionResult> Create(CreateCategoryDto dto, CancellationToken
 }
 [HttpDelete("{id}")]
 [ProducesResponseType(StatusCodes.Status204NoContent)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
-[ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+[ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
 public async Task<IActionResult> Delete(int id, CancellationToken ct)
 {
     //service gives back plain Task, nothing to keep, just wait till its done
