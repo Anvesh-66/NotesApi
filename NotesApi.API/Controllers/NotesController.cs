@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OData.Query;
 using NotesApi.BLL.Dtos;
@@ -6,6 +7,8 @@ using NotesApi.BLL.Services;
 namespace NotesApi.API.Controllers;
 [ApiController]
 [Route("notes")]
+//every endpoint here needs a valid token, else 401 before the action runs
+[Authorize]
 public class NotesController : ControllerBase
 {
     private readonly INoteService _noteService;

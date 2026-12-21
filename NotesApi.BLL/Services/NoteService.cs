@@ -3,6 +3,7 @@ using NotesApi.BLL.Settings;
 using NotesApi.DAL.Entities;
 using NotesApi.BLL.Dtos;
 using NotesApi.BLL.Exceptions;
+using NotesApi.BLL.Tenancy;
 using NotesApi.DAL.Repositories;
 using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
@@ -14,13 +15,15 @@ public class NoteService : INoteService{
     private readonly int _maxNotes;
     private readonly IValidator<CreateNoteDto> _createValidator;
     private readonly IValidator<UpdateNoteDto> _updateValidator;
+    private readonly ICurrentUser _currentUser;
 
-    public NoteService(INoteRepository noteRepository, ICategoryRepository categoryRepository, IOptions<NoteSettings> options, IValidator<CreateNoteDto> createValidator, IValidator<UpdateNoteDto> updateValidator){
+    public NoteService(INoteRepository noteRepository, ICategoryRepository categoryRepository, IOptions<NoteSettings> options, IValidator<CreateNoteDto> createValidator, IValidator<UpdateNoteDto> updateValidator, ICurrentUser currentUser){
         _noteRepository = noteRepository;
         _categoryRepository = categoryRepository;
         _maxNotes = options.Value.MaxNotes;
         _createValidator = createValidator;
         _updateValidator = updateValidator;
+        _currentUser = currentUser;
     }
 
     public async Task<List<NoteResponseDto>> GetAllAsync(int? categoryId, string? search, bool includeArchived, CancellationToken ct){
@@ -62,9 +65,9 @@ public class NoteService : INoteService{
         var note = dto.Adapt<Note>();
         note.CreatedAt = DateTime.Now;
         note.UpdatedAt = note.CreatedAt;
-        //temp till jwt (assignment 8), seeded tenant and user
-        note.TenantId = 1;
-        note.CreatedByUserId = 1;
+        //who wrote it comes from the jwt, never from the body
+        //TenantId is not set here, AppDbContext.SaveChanges stamps it
+        note.CreatedByUserId = _currentUser.UserId ?? throw new UnauthorizedException("You are not logged in.");
         var created = await _noteRepository.AddAsync(note, ct);
         //read it back as dto so CategoryName and TagName come from sql
         return await GetResponseAsync(created.Id, ct);
