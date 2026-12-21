@@ -40,6 +40,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             {
                 NotFoundException => StatusCodes.Status404NotFound,
                 UnauthorizedException => StatusCodes.Status401Unauthorized,
+                ForbiddenException => StatusCodes.Status403Forbidden,
                 BusinessRuleException => StatusCodes.Status400BadRequest,
                 ConflictException => StatusCodes.Status409Conflict,
                  _ => StatusCodes.Status500InternalServerError
@@ -62,6 +63,7 @@ public class GlobalExceptionHandler : IExceptionHandler
                 {
                     StatusCodes.Status404NotFound => "Not found",
                     StatusCodes.Status401Unauthorized => "Unauthorized",
+                    StatusCodes.Status403Forbidden => "Forbidden",
                     StatusCodes.Status400BadRequest => "Business rule broken",
                     StatusCodes.Status409Conflict => "Conflict",
                     _ => "Server error"
