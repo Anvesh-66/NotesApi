@@ -26,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<INoteService, NoteService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IUserService, UserService>();
         //dbcontext asks for ITenantProvider, it gets the tenant of the current request (ICurrentUser comes from the api)
         services.AddScoped<ITenantProvider, CurrentUserTenantProvider>();
         //PasswordHasher has no state, one for the whole app is enough

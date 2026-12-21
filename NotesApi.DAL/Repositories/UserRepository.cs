@@ -26,4 +26,14 @@ public class UserRepository : IUserRepository{
         //one save = one transaction, if anything fails nothing is saved
         await _context.SaveChangesAsync(ct);
     }
+
+    public async Task<Role?> GetRoleAsync(int tenantId, string roleName, CancellationToken ct){
+        return await _context.Roles.FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Name == roleName, ct);
+    }
+
+    public async Task AddAsync(User user, CancellationToken ct){
+        //user + its UserRoles in one save
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync(ct);
+    }
 }

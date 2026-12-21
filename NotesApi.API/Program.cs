@@ -9,6 +9,8 @@ using Microsoft.OpenApi;
 using NotesApi.BLL.Settings;
 using NotesApi.BLL.Tenancy;
 using NotesApi.API.Security;
+using NotesApi.BLL.Security;
+using Microsoft.AspNetCore.Authorization;
 var builder = WebApplication.CreateBuilder(args);
 
 //without this option asp.net itself rejects empty strings before fluentvalidation runs
@@ -70,6 +72,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 //one error shape for the whole api (ProblemDetails) and my handler that picks the status code
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+//one policy per permission name, e.g. policy "notes.create" = "needs a token AND the notes.create permission"
+//which role HAS which permission is not here, PermissionHandler reads it from the db for the caller's tenant
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in PermissionNames.All)
+    {
+        options.AddPolicy(permission, policy =>
+        {
+            policy.RequireAuthenticatedUser();
+            policy.Requirements.Add(new PermissionRequirement(permission));
+        });
+    }
+});
+//scoped because it uses the db (through IPermissionService), one per request
+builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 
 //lets CurrentUser reach the HttpContext (and its User) of the request that is running now
 builder.Services.AddHttpContextAccessor();
