@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 namespace NotesApi.DAL.Entities;
 [Index(nameof(TenantId), nameof(Name), IsUnique = true)]//two tenants can both have "Meetings"
-public class Category
+public class Category : ITenantOwned
 {
     public int Id {get;set;}
     public int TenantId {get;set;}//not nullable, a category always belongs to a company

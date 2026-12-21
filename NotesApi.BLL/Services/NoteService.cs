@@ -3,6 +3,8 @@ using NotesApi.BLL.Settings;
 using NotesApi.DAL.Entities;
 using NotesApi.BLL.Dtos;
 using NotesApi.BLL.Exceptions;
+using NotesApi.BLL.Tenancy;
+using NotesApi.BLL.Security;
 using NotesApi.DAL.Repositories;
 using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
@@ -14,13 +16,17 @@ public class NoteService : INoteService{
     private readonly int _maxNotes;
     private readonly IValidator<CreateNoteDto> _createValidator;
     private readonly IValidator<UpdateNoteDto> _updateValidator;
+    private readonly ICurrentUser _currentUser;
+    private readonly IPermissionService _permissionService;
 
-    public NoteService(INoteRepository noteRepository, ICategoryRepository categoryRepository, IOptions<NoteSettings> options, IValidator<CreateNoteDto> createValidator, IValidator<UpdateNoteDto> updateValidator){
+    public NoteService(INoteRepository noteRepository, ICategoryRepository categoryRepository, IOptions<NoteSettings> options, IValidator<CreateNoteDto> createValidator, IValidator<UpdateNoteDto> updateValidator, ICurrentUser currentUser, IPermissionService permissionService){
         _noteRepository = noteRepository;
         _categoryRepository = categoryRepository;
         _maxNotes = options.Value.MaxNotes;
         _createValidator = createValidator;
         _updateValidator = updateValidator;
+        _currentUser = currentUser;
+        _permissionService = permissionService;
     }
 
     public async Task<List<NoteResponseDto>> GetAllAsync(int? categoryId, string? search, bool includeArchived, CancellationToken ct){
@@ -62,9 +68,9 @@ public class NoteService : INoteService{
         var note = dto.Adapt<Note>();
         note.CreatedAt = DateTime.Now;
         note.UpdatedAt = note.CreatedAt;
-        //temp till jwt (assignment 8), seeded tenant and user
-        note.TenantId = 1;
-        note.CreatedByUserId = 1;
+        //who wrote it comes from the jwt, never from the body
+        //TenantId is not set here, AppDbContext.SaveChanges stamps it
+        note.CreatedByUserId = _currentUser.UserId ?? throw new UnauthorizedException("You are not logged in.");
         var created = await _noteRepository.AddAsync(note, ct);
         //read it back as dto so CategoryName and TagName come from sql
         return await GetResponseAsync(created.Id, ct);
@@ -73,6 +79,8 @@ public class NoteService : INoteService{
     public async Task<NoteResponseDto> UpdateAsync(int id, UpdateNoteDto dto, CancellationToken ct){
         await _updateValidator.ValidateAndThrowAsync(dto, ct);
         var note = await FindNoteAsync(id, ct);
+        //404 above if it is not in my company, 403 here if it is not mine
+        await EnsureCanChangeAsync(note, ct);
         if (dto.Content == null)
         {
             dto.Content = "";
@@ -101,6 +109,9 @@ public class NoteService : INoteService{
     }
 
     public async Task DeleteAsync(int id, CancellationToken ct){
+        //load it first so we know who wrote it, 404 if not found / other company
+        var note = await FindNoteAsync(id, ct);
+        await EnsureCanChangeAsync(note, ct);
         var deleted = await _noteRepository.DeleteAsync(id, ct);
         if (!deleted)
         {
@@ -118,10 +129,27 @@ public class NoteService : INoteService{
     //private helpers call the repository too, so they have to be async as well
     private async Task<NoteResponseDto> SetArchivedAsync(int id, bool isArchived, CancellationToken ct){
         var note = await FindNoteAsync(id, ct);
+        await EnsureCanChangeAsync(note, ct);
         note.IsArchived = isArchived;
         note.UpdatedAt = DateTime.Now;
         await _noteRepository.UpdateAsync(note, ct);
         return await GetResponseAsync(id, ct);
+    }
+
+    //resource based check: the policy on the endpoint only knows "can edit notes",
+    //only here we have the note itself and can see WHO wrote it
+    private async Task EnsureCanChangeAsync(Note note, CancellationToken ct){
+        //my own note, always fine
+        if (note.CreatedByUserId == _currentUser.UserId)
+        {
+            return;
+        }
+        //someone else's note, only if one of my roles has notes.edit.any (from the db, per tenant)
+        if (await _permissionService.HasPermissionAsync(PermissionNames.NotesEditAny, ct))
+        {
+            return;
+        }
+        throw new ForbiddenException("You can only change your own notes.");
     }
 
     private async Task<Note> FindNoteAsync(int id, CancellationToken ct){

@@ -5,7 +5,7 @@ namespace NotesApi.DAL.Entities;
 //not unique, just makes "notes of this category / this user inside my tenant" fast
 [Index(nameof(TenantId), nameof(CategoryId))]
 [Index(nameof(TenantId), nameof(CreatedByUserId))]
-public class Note
+public class Note : ITenantOwned
 {
     public int Id{ get;set;}
     public int TenantId {get;set;}

@@ -18,7 +18,7 @@ public class MappingConfig : IRegister
         config.NewConfig<Category, CategorySummaryDto>()
             .Map(dest => dest.NoteCount, src => src.Notes.Count);
 
-        //guard: these must never come from the client, service sets them (tenant/user from jwt later)
+        //guard: these must never come from the client, tenant is stamped by dbcontext, user is set by the service (both from the jwt)
         config.NewConfig<CreateNoteDto, Note>()
             .Ignore(dest => dest.Id)
             .Ignore(dest => dest.TenantId)

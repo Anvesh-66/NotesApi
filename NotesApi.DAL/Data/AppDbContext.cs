@@ -1,11 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 namespace NotesApi.DAL.Data;
 using NotesApi.DAL.Entities;
+using NotesApi.DAL.Tenancy;
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    private readonly ITenantProvider _tenantProvider;
+
+    public AppDbContext(DbContextOptions<AppDbContext> options, ITenantProvider tenantProvider) : base(options)
     {
+        _tenantProvider = tenantProvider;
     }
+
+    //read again on every query, so each request gets its own company (from its jwt)
+    private int? CurrentTenantId => _tenantProvider.TenantId;
     //one DbSet = one table
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<User> Users => Set<User>();
@@ -19,6 +26,11 @@ public class AppDbContext : DbContext
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        //global query filters: ef adds WHERE TenantId = @current to EVERY query on these tables by itself
+        //nobody logged in (null) = TenantId = NULL = no rows at all
+        modelBuilder.Entity<Note>().HasQueryFilter(n => n.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Category>().HasQueryFilter(c => c.TenantId == CurrentTenantId);
+
         //fixed date, DateTime.Now would make every new migration think the seed changed
         var seedDate = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -69,5 +81,36 @@ public class AppDbContext : DbContext
             new RolePermission { TenantId = 1, RoleId = 2, PermissionId = 1 },
             new RolePermission { TenantId = 1, RoleId = 2, PermissionId = 2 }
         );
+    }
+
+    //every save goes through here (repositories call SaveChangesAsync), so TenantId can never be forgotten or faked
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StampTenant();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        StampTenant();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void StampTenant()
+    {
+        foreach (var entry in ChangeTracker.Entries<ITenantOwned>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                //new row: whatever TenantId was set before is overwritten with the one from the jwt
+                entry.Entity.TenantId = CurrentTenantId
+                    ?? throw new InvalidOperationException("Cannot save " + entry.Entity.GetType().Name + " without a logged in tenant.");
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                //existing row: TenantId is left out of the UPDATE, a row can never move to another company
+                entry.Property(nameof(ITenantOwned.TenantId)).IsModified = false;
+            }
+        }
     }
 }

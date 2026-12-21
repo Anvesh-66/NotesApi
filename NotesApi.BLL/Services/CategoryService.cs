@@ -48,7 +48,7 @@ public class CategoryService : ICategoryService{
 
         var category = dto.Adapt<Category>();
         category.CreatedAt = DateTime.Now;
-        category.TenantId = 1;//temp till jwt (assignment 8), seeded tenant
+        //TenantId is not set here, AppDbContext.SaveChanges stamps it from the jwt
         var created = await _categoryRepository.AddAsync(category, ct);
         //created is already in memory with Id and Name, nothing to join, so Adapt is enough
         return created.Adapt<CategoryResponseDto>();

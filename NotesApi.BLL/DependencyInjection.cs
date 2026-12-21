@@ -1,10 +1,14 @@
 using FluentValidation;
 using Mapster;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NotesApi.BLL.Services;
 using NotesApi.BLL.Settings;
+using NotesApi.BLL.Tenancy;
 using NotesApi.DAL;
+using NotesApi.DAL.Entities;
+using NotesApi.DAL.Tenancy;
 
 namespace NotesApi.BLL;
 
@@ -21,8 +25,17 @@ public static class DependencyInjection
 
         services.AddScoped<INoteService, NoteService>();
         services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IUserService, UserService>();
+        //dbcontext asks for ITenantProvider, it gets the tenant of the current request (ICurrentUser comes from the api)
+        services.AddScoped<ITenantProvider, CurrentUserTenantProvider>();
+        //PasswordHasher has no state, one for the whole app is enough
+        services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         //MaxNotes comes from appsettings
         services.Configure<NoteSettings>(configuration.GetSection("NoteSettings"));
+        //Issuer/Audience/ExpiryMinutes from appsettings, Key from user secrets, both end up in the same config
+        services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
         //finds every IRegister class in the bll (MappingConfig) and loads its rules once at startup
         TypeAdapterConfig.GlobalSettings.Scan(typeof(DependencyInjection).Assembly);
 
