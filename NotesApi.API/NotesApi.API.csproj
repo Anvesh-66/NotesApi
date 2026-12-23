@@ -7,6 +7,10 @@
     <!-- api may only use the bll, the dal is not visible here (dal.dll is still copied to bin) -->
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <UserSecretsId>a0ff9ed9-e485-42ae-89d0-0d968bd51a2a</UserSecretsId>
+    <!-- writes the /// comments to NotesApi.API.xml so swagger can show them -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- 1591 = "missing xml comment", not every public class needs one -->
+    <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

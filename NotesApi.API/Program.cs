@@ -1,6 +1,8 @@
 using NotesApi.API.Middleware;
 using NotesApi.API.ExceptionHandlers;
 using NotesApi.BLL;
+using NotesApi.BLL.Seeding;
+using NotesApi.API.Swagger;
 using Microsoft.AspNetCore.OData;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -24,6 +26,10 @@ builder.Services.AddControllers(options =>
 //adds the Authorize button, swagger then sends "Authorization: Bearer <token>" on every call
 builder.Services.AddSwaggerGen(options =>
 {
+    //the /// summaries from the controllers, the xml file is made at build (GenerateDocumentationFile in csproj)
+    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, typeof(Program).Assembly.GetName().Name + ".xml"));
+    //puts [Admin, Member] / [Super Admin] / [Anyone] in front of every endpoint, read from its [Authorize]
+    options.OperationFilter<WhoCanAccessFilter>();
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,
@@ -98,6 +104,12 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddBusinessLogic(builder.Configuration);
 
 var app = builder.Build();
+
+//make the super admin if there is none yet. no http request here, so we open our own scope for the scoped db stuff
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<GlobalAdminSeeder>().SeedAsync(CancellationToken.None);
+}
 
 //timing is first so it also measures the error handling
 app.UseMiddleware<RequestLoggingMiddleware>();
