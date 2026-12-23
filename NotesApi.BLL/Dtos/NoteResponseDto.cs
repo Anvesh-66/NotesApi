@@ -6,7 +6,9 @@ public class NoteResponseDto
     public int Id {get;set;}
     public string Title {get;set;}=string.Empty;
     public string Content {get;set;}=string.Empty;
-    public string CategoryName {get;set;}=string.Empty;//name instead of CategoryId
+    public int CategoryId {get;set;}//client needs the ids to send them back on PUT
+    public string CategoryName {get;set;}=string.Empty;
+    public int? TagId {get;set;}
     public string? TagName {get;set;}//null when the note has no tag
     public bool IsArchived {get;set;}
     public DateTime CreatedAt {get;set;}

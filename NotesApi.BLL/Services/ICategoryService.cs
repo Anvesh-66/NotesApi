@@ -6,7 +6,9 @@ public interface ICategoryService{
     //instructions only (IQueryable), odata finishes them, so no Task and no ct
     IQueryable<CategoryResponseDto> Query();
     IQueryable<CategorySummaryDto> QuerySummary();
+    Task<CategoryResponseDto> GetByIdAsync(int id, CancellationToken ct);
     Task<CategoryResponseDto> CreateAsync(CreateCategoryDto dto, CancellationToken ct);
+    Task<CategoryResponseDto> UpdateAsync(int id, UpdateCategoryDto dto, CancellationToken ct);
     Task DeleteAsync(int id, CancellationToken ct);//Task with no <T> = returns nothing, but can still be awaited
     Task<List<CategorySummaryDto>> GetSummaryAsync(CancellationToken ct);
 }

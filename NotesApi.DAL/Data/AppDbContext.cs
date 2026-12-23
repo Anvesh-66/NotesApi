@@ -44,7 +44,9 @@ public class AppDbContext : DbContext
             new Permission { Id = 3, Name = "notes.edit.any", Description = "Edit anyone's note" },
             new Permission { Id = 4, Name = "notes.archive", Description = "Archive notes" },
             new Permission { Id = 5, Name = "categories.manage", Description = "Manage categories" },
-            new Permission { Id = 6, Name = "users.manage", Description = "Manage users" }
+            new Permission { Id = 6, Name = "users.manage", Description = "Manage users" },
+            //only the global SuperAdmin role has this one (given by the startup seeder)
+            new Permission { Id = 7, Name = "tenants.manage", Description = "Create companies and their admins" }
         );
         modelBuilder.Entity<Role>().HasData(
             new Role { Id = 1, TenantId = 1, Name = "Admin", Description = "Acme admin" },

@@ -13,15 +13,17 @@ using FluentValidation;
 public class NoteService : INoteService{
     private readonly INoteRepository _noteRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly ITagRepository _tagRepository;
     private readonly int _maxNotes;
     private readonly IValidator<CreateNoteDto> _createValidator;
     private readonly IValidator<UpdateNoteDto> _updateValidator;
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionService _permissionService;
 
-    public NoteService(INoteRepository noteRepository, ICategoryRepository categoryRepository, IOptions<NoteSettings> options, IValidator<CreateNoteDto> createValidator, IValidator<UpdateNoteDto> updateValidator, ICurrentUser currentUser, IPermissionService permissionService){
+    public NoteService(INoteRepository noteRepository, ICategoryRepository categoryRepository, ITagRepository tagRepository, IOptions<NoteSettings> options, IValidator<CreateNoteDto> createValidator, IValidator<UpdateNoteDto> updateValidator, ICurrentUser currentUser, IPermissionService permissionService){
         _noteRepository = noteRepository;
         _categoryRepository = categoryRepository;
+        _tagRepository = tagRepository;
         _maxNotes = options.Value.MaxNotes;
         _createValidator = createValidator;
         _updateValidator = updateValidator;
@@ -37,8 +39,8 @@ public class NoteService : INoteService{
     }
 
     //notes shaped as NoteResponseDto (mapster), NOT run yet, the controller hands it to odata
-    public IQueryable<NoteResponseDto> Query(){
-        return _noteRepository.Query<NoteResponseDto>();
+    public IQueryable<NoteResponseDto> Query(bool includeArchived){
+        return _noteRepository.Query<NoteResponseDto>(includeArchived);
     }
 
     public async Task<NoteResponseDto> GetByIdAsync(int id, CancellationToken ct){
@@ -57,16 +59,18 @@ public class NoteService : INoteService{
         {
             throw new BusinessRuleException("Category with id " + dto.CategoryId + " does not exist.");
         }
+        await EnsureTagExistsAsync(dto.TagId, ct);
         //same limit as assignment 1, value comes from appsettings
-        var allNotes = await _noteRepository.GetAllAsync(ct);
-        if (allNotes.Count >= _maxNotes)
+        //COUNT runs in sql, before this every note was loaded just to read .Count
+        if (await _noteRepository.CountAsync(ct) >= _maxNotes)
         {
             throw new BusinessRuleException("Maximum number of notes reached.");
         }
 
-        //dto -> new Note, only Title/Content/CategoryId get copied (MappingConfig ignores the ids)
+        //dto -> new Note, only Title/Content/CategoryId/TagId get copied (MappingConfig ignores the ids)
         var note = dto.Adapt<Note>();
-        note.CreatedAt = DateTime.Now;
+        //utc in the db, the client turns it into its own local time
+        note.CreatedAt = DateTime.UtcNow;
         note.UpdatedAt = note.CreatedAt;
         //who wrote it comes from the jwt, never from the body
         //TenantId is not set here, AppDbContext.SaveChanges stamps it
@@ -91,10 +95,12 @@ public class NoteService : INoteService{
         {
             throw new BusinessRuleException("Category with id " + dto.CategoryId + " does not exist.");
         }
+        await EnsureTagExistsAsync(dto.TagId, ct);
 
-        //copies Title, Content, CategoryId, IsArchived and the client's RowVersion ONTO the note we already loaded
+        //copies Title, Content, CategoryId, TagId and the client's RowVersion ONTO the note we already loaded
+        //IsArchived is not in the dto anymore so it stays as it is
         dto.Adapt(note);
-        note.UpdatedAt = DateTime.Now;
+        note.UpdatedAt = DateTime.UtcNow;
         try
         {
             await _noteRepository.UpdateAsync(note, ct);
@@ -126,12 +132,18 @@ public class NoteService : INoteService{
         return await SetArchivedAsync(id, false, ct);
     }
 
+    //counting happens in sql, here the rows only get copied into the dto
+    public async Task<List<NoteMonthlyStatDto>> GetMonthlyStatsAsync(CancellationToken ct){
+        var rows = await _noteRepository.CountPerMonthAsync(ct);
+        return rows.Adapt<List<NoteMonthlyStatDto>>();
+    }
+
     //private helpers call the repository too, so they have to be async as well
     private async Task<NoteResponseDto> SetArchivedAsync(int id, bool isArchived, CancellationToken ct){
         var note = await FindNoteAsync(id, ct);
         await EnsureCanChangeAsync(note, ct);
         note.IsArchived = isArchived;
-        note.UpdatedAt = DateTime.Now;
+        note.UpdatedAt = DateTime.UtcNow;
         await _noteRepository.UpdateAsync(note, ct);
         return await GetResponseAsync(id, ct);
     }
@@ -150,6 +162,14 @@ public class NoteService : INoteService{
             return;
         }
         throw new ForbiddenException("You can only change your own notes.");
+    }
+
+    //no tag sent = fine, a tag id that is not in the table = 400
+    private async Task EnsureTagExistsAsync(int? tagId, CancellationToken ct){
+        if (tagId != null && !await _tagRepository.ExistsAsync(tagId.Value, ct))
+        {
+            throw new BusinessRuleException("Tag with id " + tagId + " does not exist.");
+        }
     }
 
     private async Task<Note> FindNoteAsync(int id, CancellationToken ct){

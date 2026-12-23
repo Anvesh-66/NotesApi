@@ -8,62 +8,26 @@ using Microsoft.IdentityModel.Tokens;
 using NotesApi.BLL.Dtos;
 using NotesApi.BLL.Exceptions;
 using NotesApi.BLL.Settings;
+using NotesApi.BLL.Tenancy;
 using NotesApi.DAL.Entities;
 using NotesApi.DAL.Repositories;
 
 public class AuthService : IAuthService{
     private readonly IUserRepository _userRepository;
-    private readonly IPermissionRepository _permissionRepository;
     private readonly IPasswordHasher<User> _passwordHasher;
-    private readonly IValidator<RegisterDto> _registerValidator;
     private readonly IValidator<LoginDto> _loginValidator;
+    private readonly IValidator<ChangePasswordDto> _changePasswordValidator;
+    private readonly ICurrentUser _currentUser;
     private readonly JwtSettings _jwt;
 
-    public AuthService(IUserRepository userRepository, IPermissionRepository permissionRepository, IPasswordHasher<User> passwordHasher,
-        IValidator<RegisterDto> registerValidator, IValidator<LoginDto> loginValidator, IOptions<JwtSettings> jwtOptions){
+    public AuthService(IUserRepository userRepository, IPasswordHasher<User> passwordHasher, IValidator<LoginDto> loginValidator,
+        IValidator<ChangePasswordDto> changePasswordValidator, ICurrentUser currentUser, IOptions<JwtSettings> jwtOptions){
         _userRepository = userRepository;
-        _permissionRepository = permissionRepository;
         _passwordHasher = passwordHasher;
-        _registerValidator = registerValidator;
         _loginValidator = loginValidator;
+        _changePasswordValidator = changePasswordValidator;
+        _currentUser = currentUser;
         _jwt = jwtOptions.Value;
-    }
-
-    public async Task<AuthResponseDto> RegisterAsync(RegisterDto dto, CancellationToken ct){
-        await _registerValidator.ValidateAndThrowAsync(dto, ct);
-        //"Sam@Mail.com " and "sam@mail.com" are the same person
-        var email = dto.Email.Trim().ToLower();
-        if (await _userRepository.EmailExistsAsync(email, ct))
-        {
-            throw new ConflictException("Email is already registered.");
-        }
-
-        //1. the new company
-        var tenant = new Tenant { Name = dto.CompanyName.Trim(), CreatedAt = DateTime.UtcNow };
-
-        //2. its two roles, the permissions are just rows, the company can change them later in the db
-        var permissions = await _permissionRepository.GetAllAsync(ct);
-        var adminRole = new Role { Name = "Admin", Description = "Can do everything", Tenant = tenant };
-        foreach (var permission in permissions)
-        {
-            adminRole.RolePermissions.Add(new RolePermission { Permission = permission, Tenant = tenant });
-        }
-        var memberRole = new Role { Name = "Member", Description = "Can view and create notes", Tenant = tenant };
-        foreach (var permission in permissions.Where(p => p.Name == "notes.view" || p.Name == "notes.create"))
-        {
-            memberRole.RolePermissions.Add(new RolePermission { Permission = permission, Tenant = tenant });
-        }
-
-        //3. the user, first person of the company becomes its admin
-        var user = new User { Name = dto.Name.Trim(), Email = email, CreatedAt = DateTime.UtcNow, Tenant = tenant };
-        //only the hash is stored, never the password itself
-        user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
-        user.UserRoles.Add(new UserRole { Role = adminRole, Tenant = tenant });
-
-        //ef fills all the ids and TenantIds from the links above when it saves
-        await _userRepository.AddWithRolesAsync(user, new List<Role> { adminRole, memberRole }, ct);
-
-        return CreateToken(user);
     }
 
     public async Task<AuthResponseDto> LoginAsync(LoginDto dto, CancellationToken ct){
@@ -76,6 +40,21 @@ public class AuthService : IAuthService{
             throw new UnauthorizedException("Invalid email or password.");
         }
         return CreateToken(user);
+    }
+
+    //works for everyone (super admin too), first password came from the one above, changing it is up to the user
+    public async Task ChangePasswordAsync(ChangePasswordDto dto, CancellationToken ct){
+        await _changePasswordValidator.ValidateAndThrowAsync(dto, ct);
+        var userId = _currentUser.UserId ?? throw new UnauthorizedException("You are not logged in.");
+        var user = await _userRepository.GetByIdAsync(userId, ct)
+            ?? throw new UnauthorizedException("You are not logged in.");
+        //a stolen token alone is not enough to take over the account, the old password is needed too
+        if (!PasswordMatches(user, dto.CurrentPassword))
+        {
+            throw new BusinessRuleException("Current password is wrong.");
+        }
+        user.PasswordHash = _passwordHasher.HashPassword(user, dto.NewPassword);
+        await _userRepository.UpdateAsync(user, ct);
     }
 
     private bool PasswordMatches(User user, string password){

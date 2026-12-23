@@ -265,16 +265,53 @@ interfaces as before.
 
 ## Endpoints
 
+Who makes whom (no public register):
+super admin (seeded at startup from user secrets) -> POST /tenants makes a company + its first admin -> company admin makes users with POST /users.
+First password comes from the one above, the user can change it with PUT /auth/password.
+
+Auth
+- POST /auth/login
+- PUT /auth/password
+- GET /auth/me
+
+Tenants (super admin only, tenants.manage)
+- POST /tenants
+- GET /tenants, GET /tenants/{id}
+- GET /tenants/{id}/notes, /categories, /users  (read only, looks past the tenant filter for that one company)
+
+My company
+- GET /tenant  (anyone logged in)
+- PUT /tenant  (rename, users.manage)
+
+Users (company admin, users.manage)
+- GET /users, GET /users/{id}
+- POST /users  (role "Member" or "Admin")
+- PUT /users/{id}/role
+- DELETE /users/{id}  (not yourself, not if he still has notes)
+
+Roles (company admin, users.manage)
+- GET /permissions  (the ones a company role can get, never tenants.manage)
+- GET /roles, POST /roles
+- POST /roles/{id}/permissions/{permissionId}
+- DELETE /roles/{id}/permissions/{permissionId}  (not from your own role)
+
+Tags
+- GET /tags  (anyone logged in, same for every company)
+
 Notes
 - GET /notes?categoryId=&search=&includeArchived=
 - GET /notes/{id}
+- GET /notes/stats/monthly
 - POST /notes
-- PUT /notes/{id}  (archive / unarchive by sending isArchived)
+- PUT /notes/{id}  (title, content, category, tag)
+- POST /notes/{id}/archive, POST /notes/{id}/unarchive  (needs notes.archive, PUT cant archive anymore)
 - DELETE /notes/{id}
 
 Categories
 - GET /categories
+- GET /categories/{id}
 - POST /categories
+- PUT /categories/{id}  (rename)
 - DELETE /categories/{id}
 - GET /categories/summary  (notes per category)
 

@@ -10,11 +10,34 @@ public class CategoryService : ICategoryService{
     private readonly ICategoryRepository _categoryRepository;
     private readonly INoteRepository _noteRepository;
     private readonly IValidator<CreateCategoryDto> _createValidator;
+    private readonly IValidator<UpdateCategoryDto> _updateValidator;
 
-    public CategoryService(ICategoryRepository categoryRepository, INoteRepository noteRepository, IValidator<CreateCategoryDto> createValidator){
+    public CategoryService(ICategoryRepository categoryRepository, INoteRepository noteRepository, IValidator<CreateCategoryDto> createValidator, IValidator<UpdateCategoryDto> updateValidator){
         _categoryRepository = categoryRepository;
         _noteRepository = noteRepository;
         _createValidator = createValidator;
+        _updateValidator = updateValidator;
+    }
+
+    public async Task<CategoryResponseDto> GetByIdAsync(int id, CancellationToken ct){
+        return await _categoryRepository.GetByIdAsync<CategoryResponseDto>(id, ct)
+            ?? throw new NotFoundException("Category with id " + id + " was not found.");
+    }
+
+    public async Task<CategoryResponseDto> UpdateAsync(int id, UpdateCategoryDto dto, CancellationToken ct){
+        await _updateValidator.ValidateAndThrowAsync(dto, ct);
+        //query filter: another company's category = null = 404
+        var category = await _categoryRepository.GetByIdAsync(id, ct)
+            ?? throw new NotFoundException("Category with id " + id + " was not found.");
+        var name = dto.Name.Trim();
+        //same name check as create, but this category itself does not count
+        if (await _categoryRepository.NameExistsAsync(name, id, ct))
+        {
+            throw new ConflictException("Category " + name + " already exists.");
+        }
+        category.Name = name;
+        await _categoryRepository.UpdateAsync(category, ct);
+        return category.Adapt<CategoryResponseDto>();
     }
 
     //ct is not made here, it comes from the controller and just gets passed down
@@ -37,17 +60,14 @@ public class CategoryService : ICategoryService{
         await _createValidator.ValidateAndThrowAsync(dto, ct);
         dto.Name = dto.Name.Trim();
 
-        //"work" and "Work" should be treated as same name
-        foreach (var existing in await _categoryRepository.GetAllAsync(ct))
+        //"work" and "Work" should be treated as same name, one EXISTS query instead of loading + looping all categories
+        if (await _categoryRepository.NameExistsAsync(dto.Name, null, ct))
         {
-            if (existing.Name.ToLower() == dto.Name.ToLower())
-            {
-                throw new ConflictException("Category " + dto.Name + " already exists.");
-            }
+            throw new ConflictException("Category " + dto.Name + " already exists.");
         }
 
         var category = dto.Adapt<Category>();
-        category.CreatedAt = DateTime.Now;
+        category.CreatedAt = DateTime.UtcNow;
         //TenantId is not set here, AppDbContext.SaveChanges stamps it from the jwt
         var created = await _categoryRepository.AddAsync(category, ct);
         //created is already in memory with Id and Name, nothing to join, so Adapt is enough
@@ -62,8 +82,8 @@ public class CategoryService : ICategoryService{
             throw new NotFoundException("Category with id " + id + " was not found.");
         }
         //cannot delete if notes are still using this category
-        var notes = await _noteRepository.GetByCategoryIdAsync(id, ct);
-        if (notes.Count > 0)
+        //yes/no from sql, the notes are not loaded just to count them
+        if (await _noteRepository.AnyInCategoryAsync(id, ct))
         {
             throw new BusinessRuleException("Category still has notes, so it cannot be deleted.");
         }

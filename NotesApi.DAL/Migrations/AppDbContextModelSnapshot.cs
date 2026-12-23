@@ -191,6 +191,12 @@ namespace NotesApi.DAL.Migrations
                             Id = 6,
                             Description = "Manage users",
                             Name = "users.manage"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "Create companies and their admins",
+                            Name = "tenants.manage"
                         });
                 });
 

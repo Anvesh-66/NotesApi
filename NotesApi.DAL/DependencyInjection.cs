@@ -16,6 +16,9 @@ public static class DependencyInjection
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();
+        services.AddScoped<ITagRepository, TagRepository>();
+        services.AddScoped<ITenantRepository, TenantRepository>();
+        services.AddScoped<IRoleRepository, RoleRepository>();
 
         return services;
     }
