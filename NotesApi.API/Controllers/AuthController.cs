@@ -18,15 +18,7 @@ public AuthController(IAuthService authService, ICurrentUser currentUser)
     _currentUser = currentUser;
 }
 
-/// <summary>Creates a new company with you as its admin and returns a token.</summary>
-[HttpPost("register")]
-[ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
-[ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-public async Task<IActionResult> Register(RegisterDto dto, CancellationToken ct)
-{
-    return Ok(await _authService.RegisterAsync(dto, ct));
-}
+//no register: super admin makes companies (POST /tenants), company admins make users (POST /users)
 
 /// <summary>Checks email and password and returns a token.</summary>
 [HttpPost("login")]
@@ -36,6 +28,18 @@ public async Task<IActionResult> Register(RegisterDto dto, CancellationToken ct)
 public async Task<IActionResult> Login(LoginDto dto, CancellationToken ct)
 {
     return Ok(await _authService.LoginAsync(dto, ct));
+}
+
+/// <summary>Changes your own password. The current password is needed too.</summary>
+[Authorize]
+[HttpPut("password")]
+[ProducesResponseType(StatusCodes.Status204NoContent)]
+[ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+public async Task<IActionResult> ChangePassword(ChangePasswordDto dto, CancellationToken ct)
+{
+    await _authService.ChangePasswordAsync(dto, ct);
+    return NoContent();
 }
 
 /// <summary>Shows what the server read from your token (test endpoint).</summary>
