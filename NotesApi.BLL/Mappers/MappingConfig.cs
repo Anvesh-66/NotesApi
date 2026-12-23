@@ -29,6 +29,14 @@ public class MappingConfig : IRegister
             .Ignore(dest => dest.TenantId)
             .Ignore(dest => dest.CreatedByUserId);
 
+        //becomes a COUNT in sql, same as NoteCount above
+        config.NewConfig<Tenant, TenantSummaryDto>()
+            .Map(dest => dest.UserCount, src => src.Users.Count);
+
+        //a user has one role, its name comes through UserRoles -> Role (a join in sql)
+        config.NewConfig<User, UserResponseDto>()
+            .Map(dest => dest.Role, src => src.UserRoles.Select(ur => ur.Role.Name).FirstOrDefault() ?? "");
+
         config.NewConfig<CreateCategoryDto, Category>()
             .Ignore(dest => dest.Id)
             .Ignore(dest => dest.TenantId);

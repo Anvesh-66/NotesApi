@@ -3,6 +3,7 @@ using Mapster;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NotesApi.BLL.Seeding;
 using NotesApi.BLL.Services;
 using NotesApi.BLL.Settings;
 using NotesApi.BLL.Tenancy;
@@ -28,6 +29,13 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<ITenantService, TenantService>();
+        services.AddScoped<ITagService, TagService>();
+        services.AddScoped<IRoleService, RoleService>();
+        //runs once at startup from program.cs, scoped because it uses the db
+        services.AddScoped<GlobalAdminSeeder>();
+        //Email/Password from user secrets
+        services.Configure<GlobalAdminSettings>(configuration.GetSection("GlobalAdmin"));
         //dbcontext asks for ITenantProvider, it gets the tenant of the current request (ICurrentUser comes from the api)
         services.AddScoped<ITenantProvider, CurrentUserTenantProvider>();
         //PasswordHasher has no state, one for the whole app is enough

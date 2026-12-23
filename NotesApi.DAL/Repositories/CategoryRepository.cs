@@ -9,9 +9,18 @@ public class CategoryRepository : ICategoryRepository{
     {
         _context = context;
     }
-  public async Task<List<Category>> GetAllAsync(CancellationToken ct){
-    return await _context.Categories.ToListAsync(ct);
+  public async Task<bool> NameExistsAsync(string name, int? exceptId, CancellationToken ct){
+    //sql server compares without case by default, so "work" finds "Work", no ToLower needed
+    return await _context.Categories.AnyAsync(c => c.Name == name && c.Id != exceptId, ct);
 }
+
+    //dto straight from sql, query filter = 404 for another company's category
+    public async Task<T?> GetByIdAsync<T>(int id, CancellationToken ct){
+        return await _context.Categories
+            .Where(c => c.Id == id)
+            .ProjectToType<T>()
+            .FirstOrDefaultAsync(ct);
+    }
     //unfinished query on purpose (no ToListAsync), odata adds the client's $filter etc. before it runs
     public IQueryable<T> Query<T>(){
         //default by id like before, a client $orderby replaces this

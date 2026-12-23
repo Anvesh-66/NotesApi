@@ -1,4 +1,4 @@
-using NotesApi.DAL.Tenancy;
+ using NotesApi.DAL.Tenancy;
 
 namespace NotesApi.BLL.Tenancy;
 

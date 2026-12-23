@@ -3,6 +3,7 @@ using Mapster;
 using Microsoft.EntityFrameworkCore;
 using NotesApi.DAL.Entities;
 using NotesApi.DAL.Data;
+using NotesApi.DAL.Models;
 public class NoteRepository : INoteRepository{
     private readonly AppDbContext _context;
 
@@ -10,8 +11,8 @@ public class NoteRepository : INoteRepository{
         _context = context;
     }
 
-    public async Task<List<Note>> GetAllAsync(CancellationToken ct){
-        return await _context.Notes.ToListAsync(ct);
+    public async Task<int> CountAsync(CancellationToken ct){
+        return await _context.Notes.CountAsync(ct);
     }
    public async Task<Note?> GetByIdAsync(int id, CancellationToken ct)
    {
@@ -49,9 +50,23 @@ public class NoteRepository : INoteRepository{
         return true;
  }
 
-    //Where only builds the query, ToListAsync is what sends WHERE CategoryId = ... to sql
-    public async Task<List<Note>> GetByCategoryIdAsync(int categoryId, CancellationToken ct){
-        return await _context.Notes.Where(n => n.CategoryId == categoryId).ToListAsync(ct);
+    //only yes/no, the notes themselves are never loaded
+    public async Task<bool> AnyInCategoryAsync(int categoryId, CancellationToken ct){
+        return await _context.Notes.AnyAsync(n => n.CategoryId == categoryId, ct);
+    }
+
+    //query filter = only my company. archived notes count too, they were still created that month
+    public async Task<List<MonthlyNoteCount>> CountPerMonthAsync(CancellationToken ct){
+        return await _context.Notes
+            .GroupBy(n => new { n.CreatedAt.Year, n.CreatedAt.Month })
+            .Select(g => new MonthlyNoteCount { Year = g.Key.Year, Month = g.Key.Month, Count = g.Count() })
+            .OrderBy(m => m.Year)
+            .ThenBy(m => m.Month)
+            .ToListAsync(ct);
+    }
+
+    public async Task<bool> AnyByUserAsync(int userId, CancellationToken ct){
+        return await _context.Notes.AnyAsync(n => n.CreatedByUserId == userId, ct);
     }
     //every Where only adds to the query, nothing runs till ToListAsync, so it all becomes ONE sql
     public async Task<List<T>> GetListAsync<T>(int? categoryId, string? search, bool includeArchived, CancellationToken ct){
@@ -79,9 +94,15 @@ public class NoteRepository : INoteRepository{
     }
 
     //unfinished query on purpose (no ToListAsync), odata adds the client's $filter etc. before it runs
-    public IQueryable<T> Query<T>(){
+    public IQueryable<T> Query<T>(bool includeArchived){
+        var query = _context.Notes.AsQueryable();
+        //archived ones are hidden unless the client asks for them
+        if (!includeArchived)
+        {
+            query = query.Where(n => !n.IsArchived);
+        }
         //default newest first like before, a client $orderby replaces this
-        return _context.Notes
+        return query
             .OrderByDescending(n => n.CreatedAt)
             .ThenByDescending(n => n.Id)
             .ProjectToType<T>();
