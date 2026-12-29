@@ -4,8 +4,8 @@ namespace NotesApi.DAL.Entities;
 [Index(nameof(TenantId), nameof(Name), IsUnique = true)]//two tenants can both have "Meetings"
 public class Category : ITenantOwned
 {
-    public int Id {get;set;}
-    public int TenantId {get;set;}//not nullable, a category always belongs to a company
+    public Guid Id {get;set;} = Guid.NewGuid();
+    public Guid TenantId {get;set;}//not nullable, a category always belongs to a company
     [MaxLength(100)]
     public string Name {get;set;}=string.Empty;
     public DateTime CreatedAt {get;set;}

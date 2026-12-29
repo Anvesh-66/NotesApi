@@ -28,13 +28,13 @@ public class UserService : IUserService{
         return _userRepository.QueryInTenant<UserResponseDto>(MyTenantId());
     }
 
-    public async Task<UserResponseDto> GetByIdAsync(int id, CancellationToken ct){
+    public async Task<UserResponseDto> GetByIdAsync(Guid id, CancellationToken ct){
         //user of another company = null = 404
         return await _userRepository.GetInTenantAsync<UserResponseDto>(id, MyTenantId(), ct)
             ?? throw new NotFoundException("User with id " + id + " was not found.");
     }
 
-    public async Task DeleteAsync(int id, CancellationToken ct){
+    public async Task DeleteAsync(Guid id, CancellationToken ct){
         var tenantId = MyTenantId();
         //else an admin could delete himself and maybe leave the company with no admin
         if (id == _currentUser.UserId)
@@ -51,7 +51,7 @@ public class UserService : IUserService{
         await _userRepository.DeleteAsync(user, ct);
     }
 
-    private int MyTenantId(){
+    private Guid MyTenantId(){
         return _currentUser.TenantId ?? throw new UnauthorizedException("You are not logged in.");
     }
 
@@ -81,7 +81,7 @@ public class UserService : IUserService{
     }
 
     //replaces the user's role, a user has one role (same as when he is created)
-    public async Task<UserResponseDto> AssignRoleAsync(int userId, AssignRoleDto dto, CancellationToken ct){
+    public async Task<UserResponseDto> AssignRoleAsync(Guid userId, AssignRoleDto dto, CancellationToken ct){
         await _assignRoleValidator.ValidateAndThrowAsync(dto, ct);
         var tenantId = _currentUser.TenantId ?? throw new UnauthorizedException("You are not logged in.");
         //else the last admin could make himself Member and nobody could manage the company anymore

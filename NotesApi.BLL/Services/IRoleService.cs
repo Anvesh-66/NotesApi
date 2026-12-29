@@ -7,6 +7,6 @@ public interface IRoleService{
     Task<List<PermissionResponseDto>> GetAssignablePermissionsAsync(CancellationToken ct);
     Task<List<RoleResponseDto>> GetAllAsync(CancellationToken ct);
     Task<RoleResponseDto> CreateAsync(CreateRoleDto dto, CancellationToken ct);
-    Task<RoleResponseDto> AddPermissionAsync(int roleId, int permissionId, CancellationToken ct);
-    Task RemovePermissionAsync(int roleId, int permissionId, CancellationToken ct);
+    Task<RoleResponseDto> AddPermissionAsync(Guid roleId, Guid permissionId, CancellationToken ct);
+    Task RemovePermissionAsync(Guid roleId, Guid permissionId, CancellationToken ct);
 }

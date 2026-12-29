@@ -9,7 +9,7 @@ public class RoleRepository : IRoleRepository{
         _context = context;
     }
 
-    public async Task<List<Role>> GetAllWithPermissionsAsync(int tenantId, CancellationToken ct){
+    public async Task<List<Role>> GetAllWithPermissionsAsync(Guid tenantId, CancellationToken ct){
         //only reading, so no tracking. Include = the permission names come in the same sql (joins)
         return await _context.Roles
             .AsNoTracking()
@@ -19,19 +19,19 @@ public class RoleRepository : IRoleRepository{
             .ToListAsync(ct);
     }
 
-    public async Task<Role?> GetWithPermissionsAsync(int roleId, int tenantId, CancellationToken ct){
+    public async Task<Role?> GetWithPermissionsAsync(Guid roleId, Guid tenantId, CancellationToken ct){
         //role of another company (or a global role) = null = 404
         return await _context.Roles
             .Include(r => r.RolePermissions).ThenInclude(rp => rp.Permission)
             .FirstOrDefaultAsync(r => r.Id == roleId && r.TenantId == tenantId, ct);
     }
 
-    public async Task<bool> NameExistsAsync(int tenantId, string name, CancellationToken ct){
+    public async Task<bool> NameExistsAsync(Guid tenantId, string name, CancellationToken ct){
         //sql server ignores case, "admin" finds "Admin"
         return await _context.Roles.AnyAsync(r => r.TenantId == tenantId && r.Name == name, ct);
     }
 
-    public async Task<bool> UserHasRoleAsync(int userId, int roleId, CancellationToken ct){
+    public async Task<bool> UserHasRoleAsync(Guid userId, Guid roleId, CancellationToken ct){
         return await _context.UserRoles.AnyAsync(ur => ur.UserId == userId && ur.RoleId == roleId, ct);
     }
 

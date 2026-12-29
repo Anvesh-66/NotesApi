@@ -13,5 +13,5 @@ public class CurrentUserTenantProvider : ITenantProvider
         _currentUser = currentUser;
     }
 
-    public int? TenantId => _currentUser.TenantId;
+    public Guid? TenantId => _currentUser.TenantId;
 }

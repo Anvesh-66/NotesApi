@@ -19,12 +19,12 @@ public class CategoryService : ICategoryService{
         _updateValidator = updateValidator;
     }
 
-    public async Task<CategoryResponseDto> GetByIdAsync(int id, CancellationToken ct){
+    public async Task<CategoryResponseDto> GetByIdAsync(Guid id, CancellationToken ct){
         return await _categoryRepository.GetByIdAsync<CategoryResponseDto>(id, ct)
             ?? throw new NotFoundException("Category with id " + id + " was not found.");
     }
 
-    public async Task<CategoryResponseDto> UpdateAsync(int id, UpdateCategoryDto dto, CancellationToken ct){
+    public async Task<CategoryResponseDto> UpdateAsync(Guid id, UpdateCategoryDto dto, CancellationToken ct){
         await _updateValidator.ValidateAndThrowAsync(dto, ct);
         //query filter: another company's category = null = 404
         var category = await _categoryRepository.GetByIdAsync(id, ct)
@@ -75,7 +75,7 @@ public class CategoryService : ICategoryService{
     }
 
     //returned void before, so now just Task
-    public async Task DeleteAsync(int id, CancellationToken ct){
+    public async Task DeleteAsync(Guid id, CancellationToken ct){
         var category = await _categoryRepository.GetByIdAsync(id, ct);
         if (category == null)
         {

@@ -13,13 +13,13 @@ public class CurrentUser : ICurrentUser
         _httpContextAccessor = httpContextAccessor;
     }
 
-    public int? UserId => ReadClaim("sub");
-    public int? TenantId => ReadClaim("tenant_id");
+    public Guid? UserId => ReadClaim("sub");
+    public Guid? TenantId => ReadClaim("tenant_id");
 
-    private int? ReadClaim(string type)
+    private Guid? ReadClaim(string type)
     {
         //no request (startup, ef tools) or no token = no claim = null
         var value = _httpContextAccessor.HttpContext?.User.FindFirst(type)?.Value;
-        return int.TryParse(value, out var id) ? id : null;
+        return Guid.TryParse(value, out var id) ? id : null;
     }
 }

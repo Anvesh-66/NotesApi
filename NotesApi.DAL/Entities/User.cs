@@ -4,8 +4,8 @@ namespace NotesApi.DAL.Entities;
 [Index(nameof(Email), IsUnique = true)]//global email, login finds the user without knowing tenant
 public class User
 {
-    public int Id {get;set;}
-    public int? TenantId {get;set;}//null = global admin, not inside any company
+    public Guid Id {get;set;} = Guid.NewGuid();
+    public Guid? TenantId {get;set;}//null = global admin, not inside any company
     [MaxLength(100)]
     public string Name {get;set;}=string.Empty;
     [MaxLength(256)]

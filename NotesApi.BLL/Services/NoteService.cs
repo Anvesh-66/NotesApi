@@ -31,7 +31,7 @@ public class NoteService : INoteService{
         _permissionService = permissionService;
     }
 
-    public async Task<List<NoteResponseDto>> GetAllAsync(int? categoryId, string? search, bool includeArchived, CancellationToken ct){
+    public async Task<List<NoteResponseDto>> GetAllAsync(Guid? categoryId, string? search, bool includeArchived, CancellationToken ct){
         //blank search = no search, spaces around the word are cut off
         string? keyword = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         //filter, sort and mapping (CategoryName join too) all happen in one sql query now
@@ -43,7 +43,7 @@ public class NoteService : INoteService{
         return _noteRepository.Query<NoteResponseDto>(includeArchived);
     }
 
-    public async Task<NoteResponseDto> GetByIdAsync(int id, CancellationToken ct){
+    public async Task<NoteResponseDto> GetByIdAsync(Guid id, CancellationToken ct){
         return await GetResponseAsync(id, ct);
     }
 
@@ -80,7 +80,7 @@ public class NoteService : INoteService{
         return await GetResponseAsync(created.Id, ct);
     }
 
-    public async Task<NoteResponseDto> UpdateAsync(int id, UpdateNoteDto dto, CancellationToken ct){
+    public async Task<NoteResponseDto> UpdateAsync(Guid id, UpdateNoteDto dto, CancellationToken ct){
         await _updateValidator.ValidateAndThrowAsync(dto, ct);
         var note = await FindNoteAsync(id, ct);
         //404 above if it is not in my company, 403 here if it is not mine
@@ -114,7 +114,7 @@ public class NoteService : INoteService{
         return await GetResponseAsync(id, ct);
     }
 
-    public async Task DeleteAsync(int id, CancellationToken ct){
+    public async Task DeleteAsync(Guid id, CancellationToken ct){
         //load it first so we know who wrote it, 404 if not found / other company
         var note = await FindNoteAsync(id, ct);
         await EnsureCanChangeAsync(note, ct);
@@ -125,10 +125,10 @@ public class NoteService : INoteService{
         }
     }
 
-    public async Task<NoteResponseDto> ArchiveAsync(int id, CancellationToken ct){
+    public async Task<NoteResponseDto> ArchiveAsync(Guid id, CancellationToken ct){
         return await SetArchivedAsync(id, true, ct);
     }
-    public async Task<NoteResponseDto> UnarchiveAsync(int id, CancellationToken ct){
+    public async Task<NoteResponseDto> UnarchiveAsync(Guid id, CancellationToken ct){
         return await SetArchivedAsync(id, false, ct);
     }
 
@@ -139,7 +139,7 @@ public class NoteService : INoteService{
     }
 
     //private helpers call the repository too, so they have to be async as well
-    private async Task<NoteResponseDto> SetArchivedAsync(int id, bool isArchived, CancellationToken ct){
+    private async Task<NoteResponseDto> SetArchivedAsync(Guid id, bool isArchived, CancellationToken ct){
         var note = await FindNoteAsync(id, ct);
         await EnsureCanChangeAsync(note, ct);
         note.IsArchived = isArchived;
@@ -165,14 +165,14 @@ public class NoteService : INoteService{
     }
 
     //no tag sent = fine, a tag id that is not in the table = 400
-    private async Task EnsureTagExistsAsync(int? tagId, CancellationToken ct){
+    private async Task EnsureTagExistsAsync(Guid? tagId, CancellationToken ct){
         if (tagId != null && !await _tagRepository.ExistsAsync(tagId.Value, ct))
         {
             throw new BusinessRuleException("Tag with id " + tagId + " does not exist.");
         }
     }
 
-    private async Task<Note> FindNoteAsync(int id, CancellationToken ct){
+    private async Task<Note> FindNoteAsync(Guid id, CancellationToken ct){
         var note = await _noteRepository.GetByIdAsync(id, ct);
         if (note == null)
         {
@@ -182,7 +182,7 @@ public class NoteService : INoteService{
     }
 
     //one sql with the category/tag join gives the finished dto, 404 if the id is not there
-    private async Task<NoteResponseDto> GetResponseAsync(int id, CancellationToken ct){
+    private async Task<NoteResponseDto> GetResponseAsync(Guid id, CancellationToken ct){
         var dto = await _noteRepository.GetByIdAsync<NoteResponseDto>(id, ct);
         if (dto == null)
         {

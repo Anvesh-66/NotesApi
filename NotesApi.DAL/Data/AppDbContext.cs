@@ -12,7 +12,7 @@ public class AppDbContext : DbContext
     }
 
     //read again on every query, so each request gets its own company (from its jwt)
-    private int? CurrentTenantId => _tenantProvider.TenantId;
+    private Guid? CurrentTenantId => _tenantProvider.TenantId;
     //one DbSet = one table
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<User> Users => Set<User>();
@@ -35,53 +35,53 @@ public class AppDbContext : DbContext
         var seedDate = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
 
         modelBuilder.Entity<Tenant>().HasData(
-            new Tenant { Id = 1, Name = "Acme", CreatedAt = seedDate }
+            new Tenant { Id = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), Name = "Acme", CreatedAt = seedDate }
         );
         //the fixed list the code checks against, same for every tenant
         modelBuilder.Entity<Permission>().HasData(
-            new Permission { Id = 1, Name = "notes.view", Description = "View notes" },
-            new Permission { Id = 2, Name = "notes.create", Description = "Create and edit own notes" },
-            new Permission { Id = 3, Name = "notes.edit.any", Description = "Edit anyone's note" },
-            new Permission { Id = 4, Name = "notes.archive", Description = "Archive notes" },
-            new Permission { Id = 5, Name = "categories.manage", Description = "Manage categories" },
-            new Permission { Id = 6, Name = "users.manage", Description = "Manage users" },
-            //only the global SuperAdmin role has this one (given by the startup seeder)
-            new Permission { Id = 7, Name = "tenants.manage", Description = "Create companies and their admins" }
+            new Permission { Id = new Guid("1778914e-49ed-4856-a06a-b65bf37d469e"), Name = "notes.view", Description = "View notes" },
+            new Permission { Id = new Guid("7332f0b1-dfd2-450a-b285-8b243327a58b"), Name = "notes.create", Description = "Create and edit own notes" },
+            new Permission { Id = new Guid("4790e97e-fc4b-4013-993f-09c5a6120362"), Name = "notes.edit.any", Description = "Edit anyone's note" },
+            new Permission { Id = new Guid("cc26b6fb-016e-4f55-826a-8f7370e6d319"), Name = "notes.archive", Description = "Archive notes" },
+            new Permission { Id = new Guid("fc54a1f6-9df6-4e41-b5c2-9411dbc02cfe"), Name = "categories.manage", Description = "Manage categories" },
+            new Permission { Id = new Guid("b7b30234-25ee-4211-a0c9-6c22208f286a"), Name = "users.manage", Description = "Manage users" },
+            //only the global SuperAdmin role has this one (assigned by 02_SuperAdmin.sql)
+            new Permission { Id = new Guid("532adc51-032e-4833-aeab-44e219501b78"), Name = "tenants.manage", Description = "Create companies and their admins" }
         );
         modelBuilder.Entity<Role>().HasData(
-            new Role { Id = 1, TenantId = 1, Name = "Admin", Description = "Acme admin" },
-            new Role { Id = 2, TenantId = 1, Name = "Member", Description = "Acme normal user" }
+            new Role { Id = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"), TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), Name = "Admin", Description = "Acme admin" },
+            new Role { Id = new Guid("9d04a21b-7c6a-47a4-a7db-bca7293e4243"), TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), Name = "Member", Description = "Acme normal user" }
         );
         //real password hashing comes in assignment 8, till then nobody logs in
         modelBuilder.Entity<User>().HasData(
-            new User { Id = 1, TenantId = 1, Name = "Acme Admin", Email = "admin@acme.com", PasswordHash = "not-set-yet", CreatedAt = seedDate }
+            new User { Id = new Guid("cc8d298b-87dc-4b75-8912-544e4fc8eee0"), TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), Name = "Acme Admin", Email = "admin@acme.com", PasswordHash = "not-set-yet", CreatedAt = seedDate }
         );
         modelBuilder.Entity<UserRole>().HasData(
-            new UserRole { TenantId = 1, UserId = 1, RoleId = 1 }
+            new UserRole { TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), UserId = new Guid("cc8d298b-87dc-4b75-8912-544e4fc8eee0"), RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d") }
         );
         //same 3 categories as the in memory store, now inside tenant 1
         modelBuilder.Entity<Category>().HasData(
-            new Category { Id = 1, TenantId = 1, Name = "Personal", CreatedAt = seedDate },
-            new Category { Id = 2, TenantId = 1, Name = "Work", CreatedAt = seedDate },
-            new Category { Id = 3, TenantId = 1, Name = "Study", CreatedAt = seedDate }
+            new Category { Id = new Guid("d45c0181-aa06-4b7e-baee-c5ece05b6fd5"), TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), Name = "Personal", CreatedAt = seedDate },
+            new Category { Id = new Guid("d598112a-a715-4a97-9178-809adb4a5139"), TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), Name = "Work", CreatedAt = seedDate },
+            new Category { Id = new Guid("f6cdf4b6-3638-4169-a353-65a33ab4e312"), TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), Name = "Study", CreatedAt = seedDate }
         );
         modelBuilder.Entity<Tag>().HasData(
-            new Tag { Id = 1, Name = "urgent" },
-            new Tag { Id = 2, Name = "todo" },
-            new Tag { Id = 3, Name = "idea" }
+            new Tag { Id = new Guid("f6e768b2-62eb-48c2-8423-03e8f901296c"), Name = "urgent" },
+            new Tag { Id = new Guid("92c68a43-9964-4cb0-8b83-a601fb7ac822"), Name = "todo" },
+            new Tag { Id = new Guid("1e8b8cc4-cb78-48e4-aa1a-c027b053f410"), Name = "idea" }
         );
         //who can do what in acme, another tenant just gets different rows here, no code change
         modelBuilder.Entity<RolePermission>().HasData(
             //admin gets everything
-            new RolePermission { TenantId = 1, RoleId = 1, PermissionId = 1 },
-            new RolePermission { TenantId = 1, RoleId = 1, PermissionId = 2 },
-            new RolePermission { TenantId = 1, RoleId = 1, PermissionId = 3 },
-            new RolePermission { TenantId = 1, RoleId = 1, PermissionId = 4 },
-            new RolePermission { TenantId = 1, RoleId = 1, PermissionId = 5 },
-            new RolePermission { TenantId = 1, RoleId = 1, PermissionId = 6 },
+            new RolePermission { TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"), PermissionId = new Guid("1778914e-49ed-4856-a06a-b65bf37d469e") },
+            new RolePermission { TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"), PermissionId = new Guid("7332f0b1-dfd2-450a-b285-8b243327a58b") },
+            new RolePermission { TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"), PermissionId = new Guid("4790e97e-fc4b-4013-993f-09c5a6120362") },
+            new RolePermission { TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"), PermissionId = new Guid("cc26b6fb-016e-4f55-826a-8f7370e6d319") },
+            new RolePermission { TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"), PermissionId = new Guid("fc54a1f6-9df6-4e41-b5c2-9411dbc02cfe") },
+            new RolePermission { TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"), PermissionId = new Guid("b7b30234-25ee-4211-a0c9-6c22208f286a") },
             //member can only view and write own notes
-            new RolePermission { TenantId = 1, RoleId = 2, PermissionId = 1 },
-            new RolePermission { TenantId = 1, RoleId = 2, PermissionId = 2 }
+            new RolePermission { TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), RoleId = new Guid("9d04a21b-7c6a-47a4-a7db-bca7293e4243"), PermissionId = new Guid("1778914e-49ed-4856-a06a-b65bf37d469e") },
+            new RolePermission { TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"), RoleId = new Guid("9d04a21b-7c6a-47a4-a7db-bca7293e4243"), PermissionId = new Guid("7332f0b1-dfd2-450a-b285-8b243327a58b") }
         );
     }
 

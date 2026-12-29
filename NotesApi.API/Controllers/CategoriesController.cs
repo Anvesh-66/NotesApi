@@ -52,7 +52,7 @@ public async Task<IActionResult> Create(CreateCategoryDto dto, CancellationToken
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> GetById(int id, CancellationToken ct)
+public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
 {
     return Ok(await _categoryService.GetByIdAsync(id, ct));
 }
@@ -66,7 +66,7 @@ public async Task<IActionResult> GetById(int id, CancellationToken ct)
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-public async Task<IActionResult> Update(int id, UpdateCategoryDto dto, CancellationToken ct)
+public async Task<IActionResult> Update(Guid id, UpdateCategoryDto dto, CancellationToken ct)
 {
     return Ok(await _categoryService.UpdateAsync(id, dto, ct));
 }
@@ -78,7 +78,7 @@ public async Task<IActionResult> Update(int id, UpdateCategoryDto dto, Cancellat
 [ProducesResponseType(StatusCodes.Status204NoContent)]
 [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> Delete(int id, CancellationToken ct)
+public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
 {
     //service gives back plain Task, nothing to keep, just wait till its done
     await _categoryService.DeleteAsync(id, ct);

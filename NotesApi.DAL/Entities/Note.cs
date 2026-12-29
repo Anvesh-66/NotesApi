@@ -7,11 +7,11 @@ namespace NotesApi.DAL.Entities;
 [Index(nameof(TenantId), nameof(CreatedByUserId))]
 public class Note : ITenantOwned
 {
-    public int Id{ get;set;}
-    public int TenantId {get;set;}
-    public int CategoryId {get;set;}
-    public int CreatedByUserId {get;set;}
-    public int? TagId {get;set;}//null = no tag, a note has max one tag
+    public Guid Id{ get;set;} = Guid.NewGuid();
+    public Guid TenantId {get;set;}
+    public Guid CategoryId {get;set;}
+    public Guid CreatedByUserId {get;set;}
+    public Guid? TagId {get;set;}//null = no tag, a note has max one tag
 
     [MaxLength(200)]
     public string Title {get;set;}=string.Empty;//it gives "" insead of null so that it removes the warnings.

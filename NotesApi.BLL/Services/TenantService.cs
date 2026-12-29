@@ -70,22 +70,22 @@ public class TenantService : ITenantService{
     }
 
     //read only on purpose, the super admin can look at a company's notes but not change them
-    public async Task<IQueryable<NoteResponseDto>> QueryNotesAsync(int tenantId, CancellationToken ct){
+    public async Task<IQueryable<NoteResponseDto>> QueryNotesAsync(Guid tenantId, CancellationToken ct){
         await EnsureTenantExistsAsync(tenantId, ct);
         return _tenantRepository.QueryNotes<NoteResponseDto>(tenantId);
     }
 
-    public async Task<IQueryable<UserResponseDto>> QueryUsersAsync(int tenantId, CancellationToken ct){
+    public async Task<IQueryable<UserResponseDto>> QueryUsersAsync(Guid tenantId, CancellationToken ct){
         await EnsureTenantExistsAsync(tenantId, ct);
         return _tenantRepository.QueryUsers<UserResponseDto>(tenantId);
     }
 
-    public async Task<TenantSummaryDto> GetByIdAsync(int id, CancellationToken ct){
+    public async Task<TenantSummaryDto> GetByIdAsync(Guid id, CancellationToken ct){
         return await _tenantRepository.GetByIdAsync<TenantSummaryDto>(id, ct)
             ?? throw new NotFoundException("Tenant with id " + id + " was not found.");
     }
 
-    public async Task<IQueryable<CategorySummaryDto>> QueryCategoriesAsync(int tenantId, CancellationToken ct){
+    public async Task<IQueryable<CategorySummaryDto>> QueryCategoriesAsync(Guid tenantId, CancellationToken ct){
         await EnsureTenantExistsAsync(tenantId, ct);
         return _tenantRepository.QueryCategories<CategorySummaryDto>(tenantId);
     }
@@ -108,12 +108,12 @@ public class TenantService : ITenantService{
     }
 
     //super admin has no company, so /tenant means nothing for him
-    private int MyTenantId(){
+    private Guid MyTenantId(){
         return _currentUser.TenantId ?? throw new BusinessRuleException("You do not belong to a company. Use /tenants/{id} instead.");
     }
 
     //else a wrong id would just give an empty list and look like a company with no data
-    private async Task EnsureTenantExistsAsync(int tenantId, CancellationToken ct){
+    private async Task EnsureTenantExistsAsync(Guid tenantId, CancellationToken ct){
         if (!await _tenantRepository.ExistsAsync(tenantId, ct))
         {
             throw new NotFoundException("Tenant with id " + tenantId + " was not found.");

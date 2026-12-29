@@ -38,7 +38,7 @@ public async Task<IActionResult> Create(CreateTenantDto dto, CancellationToken c
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> GetById(int id, CancellationToken ct)
+public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
 {
     return Ok(await _tenantService.GetByIdAsync(id, ct));
 }
@@ -50,7 +50,7 @@ public async Task<IActionResult> GetById(int id, CancellationToken ct)
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> GetCategories(int id, CancellationToken ct)
+public async Task<IActionResult> GetCategories(Guid id, CancellationToken ct)
 {
     return Ok(await _tenantService.QueryCategoriesAsync(id, ct));
 }
@@ -73,7 +73,7 @@ public IQueryable<TenantSummaryDto> GetAll(){
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> GetNotes(int id, CancellationToken ct)
+public async Task<IActionResult> GetNotes(Guid id, CancellationToken ct)
 {
     return Ok(await _tenantService.QueryNotesAsync(id, ct));
 }
@@ -85,7 +85,7 @@ public async Task<IActionResult> GetNotes(int id, CancellationToken ct)
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> GetUsers(int id, CancellationToken ct)
+public async Task<IActionResult> GetUsers(Guid id, CancellationToken ct)
 {
     return Ok(await _tenantService.QueryUsersAsync(id, ct));
 }

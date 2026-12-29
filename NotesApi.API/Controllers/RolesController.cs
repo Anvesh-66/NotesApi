@@ -49,7 +49,7 @@ public async Task<IActionResult> Create(CreateRoleDto dto, CancellationToken ct)
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> AddPermission(int id, int permissionId, CancellationToken ct)
+public async Task<IActionResult> AddPermission(Guid id, Guid permissionId, CancellationToken ct)
 {
     return Ok(await _roleService.AddPermissionAsync(id, permissionId, ct));
 }
@@ -61,7 +61,7 @@ public async Task<IActionResult> AddPermission(int id, int permissionId, Cancell
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> RemovePermission(int id, int permissionId, CancellationToken ct)
+public async Task<IActionResult> RemovePermission(Guid id, Guid permissionId, CancellationToken ct)
 {
     await _roleService.RemovePermissionAsync(id, permissionId, ct);
     return NoContent();

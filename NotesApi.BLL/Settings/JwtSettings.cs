@@ -1,6 +1,6 @@
 namespace NotesApi.BLL.Settings;
 
-//filled from the "Jwt" section, Key comes from user secrets not appsettings
+//filled from the "Jwt" section
 public class JwtSettings
 {
     public string Issuer {get;set;}=string.Empty;

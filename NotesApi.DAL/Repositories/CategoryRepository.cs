@@ -9,13 +9,13 @@ public class CategoryRepository : ICategoryRepository{
     {
         _context = context;
     }
-  public async Task<bool> NameExistsAsync(string name, int? exceptId, CancellationToken ct){
+  public async Task<bool> NameExistsAsync(string name, Guid? exceptId, CancellationToken ct){
     //sql server compares without case by default, so "work" finds "Work", no ToLower needed
     return await _context.Categories.AnyAsync(c => c.Name == name && c.Id != exceptId, ct);
 }
 
     //dto straight from sql, query filter = 404 for another company's category
-    public async Task<T?> GetByIdAsync<T>(int id, CancellationToken ct){
+    public async Task<T?> GetByIdAsync<T>(Guid id, CancellationToken ct){
         return await _context.Categories
             .Where(c => c.Id == id)
             .ProjectToType<T>()
@@ -36,7 +36,7 @@ public class CategoryRepository : ICategoryRepository{
             .ToListAsync(ct);
     }
 
-    public async Task<Category?> GetByIdAsync(int id, CancellationToken ct){
+    public async Task<Category?> GetByIdAsync(Guid id, CancellationToken ct){
      //Find looks by primary key, gives null if not there
      //key goes inside an array, else ct would be taken as a 2nd key
         return await _context.Categories.FindAsync(new object[] { id }, ct);
@@ -61,7 +61,7 @@ public class CategoryRepository : ICategoryRepository{
         await _context.SaveChangesAsync(ct);
         return true;
     }
-        public async Task<bool> DeleteAsync(int id, CancellationToken ct){
+        public async Task<bool> DeleteAsync(Guid id, CancellationToken ct){
         var category = await _context.Categories.FindAsync(new object[] { id }, ct);
         if (category == null)
         {

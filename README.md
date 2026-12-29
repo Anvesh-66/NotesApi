@@ -28,27 +28,35 @@ Built step by step as assignments:
 **What you need**
 - .NET 10 SDK
 - SQL Server or SQL Express running locally
-- EF tools: `dotnet tool install --global dotnet-ef`
+- SQL Server Management Studio (SSMS) or sqlcmd
 
-**Connection string** is in `appsettings.json`:
+**Upgrading from integer IDs**
+Stop the API and back up the database before running 01_Schema.sql.
+The ConvertIdsToGuids migration replaces integer keys with SQL Server uniqueidentifier
+columns and updates related rows. Restoring the backup is the rollback path.
+Sign in again and refresh IDs stored by clients. Use GUID strings in requests, for example
+`"categoryId": "c651e8d4-bd52-47e8-b10e-54a4ac1d0a96"`, using the actual ID returned by the API.
+New entities use Guid.NewGuid(). Seed records use fixed GUIDs so migrations stay stable.
 
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=NotesApiDb;Trusted_Connection=True;TrustServerCertificate=True"
-}
-```
-Change `Server=` if your SQL Server instance has another name.
+Connect to your local SQL Server instance (default `localhost\SQLEXPRESS`) in SSMS.
+Run these files in order on the same instance. Stop if either reports an error.
 
-**Create the database** (makes NotesApiDb, all tables and the seed data)
-```
-dotnet ef database update
-```
+1. [01_Schema.sql](Scripts/01_Schema.sql) creates NotesApiDb and applies missing migrations through ConvertIdsToGuids.
+2. [02_SuperAdmin.sql](Scripts/02_SuperAdmin.sql) creates the global admin and grants `tenants.manage`.
+   Edit `@email` before running if desired. Save the generated password from the Results tab.
+   Only the hash is stored. If any global user exists, the script skips creation and leaves credentials unchanged.
 
-**Run**
-```
-dotnet run
-```
-Then open `/swagger`.
+Check that `ConnectionStrings:DefaultConnection` in NotesApi.API/appsettings.json targets the same instance.
+From the repository root run `dotnet run --project NotesApi.API` and open `/swagger`.
+Sign in with the SQL result and change the initial password.
+
+Development generates an in-memory JWT key when none is configured. In that case, sign in again after every restart.
+Other environments require a configured signing key of at least 32 bytes (for example via `Jwt__Key`).
+No secrets file or startup admin seeding is required.
+
+When migrations change, regenerate the EF portion of 01_Schema.sql with
+`dotnet ef migrations script --idempotent --project NotesApi.DAL --startup-project NotesApi.API`.
+Keep the database creation and selection header.
 
 Data is in SQL Server now, so it stays after the app restarts.
 
@@ -224,9 +232,9 @@ finds all relationships by itself and no fluent api is needed.
 
 Added in `AppDbContext.OnModelCreating` with `HasData`, so it goes into the migration:
 
-- Tenant 1: **Acme**
+- Tenant: **Acme**
 - Roles: **Admin** (all 6 permissions), **Member** (notes.view, notes.create)
-- User 1: `admin@acme.com`, Admin role (no real password yet, login comes in assignment 8)
+- User: `admin@acme.com`, Admin role (no real password yet, login comes in assignment 8)
 - Categories: Personal, Work, Study (in Acme)
 - Tags: urgent, todo, idea
 
@@ -243,7 +251,7 @@ dotnet ef database update           # run it on the database
 
 EF keeps track of what is applied in the `__EFMigrationsHistory` table.
 
-Current migration: `InitialCreate` (all 9 tables + seed). The SQL was reviewed before applying:
+First migration: `InitialCreate` (all 9 tables + seed). The SQL was reviewed before applying:
 checked the foreign key delete rules, the rowversion column and the filtered unique index on Roles.
 
 ## Repositories
@@ -266,7 +274,7 @@ interfaces as before.
 ## Endpoints
 
 Who makes whom (no public register):
-super admin (seeded at startup from user secrets) -> POST /tenants makes a company + its first admin -> company admin makes users with POST /users.
+super admin (created by 02_SuperAdmin.sql) -> POST /tenants makes a company + its first admin -> company admin makes users with POST /users.
 First password comes from the one above, the user can change it with PUT /auth/password.
 
 Auth
@@ -318,7 +326,7 @@ Categories
 Errors always come back like this:
 
 ```json
-{ "statusCode": 404, "message": "Note with id 9 was not found." }
+{ "statusCode": 404, "message": "Note with id c651e8d4-bd52-47e8-b10e-54a4ac1d0a96 was not found." }
 ```
 
 | Code | When |
@@ -370,7 +378,7 @@ shared by all requests. ASP.NET Core checks this in Development and throws
 
 ## Temporary things (until JWT in assignment 8)
 
-- new notes and categories get `TenantId = 1` and new notes `CreatedByUserId = 1` (the seeded Acme admin)
+- new notes and categories use the signed-in tenant GUID and new notes use the signed-in user GUID
 - no tenant filter yet, every request sees Acme's data
 
 ## Pending
