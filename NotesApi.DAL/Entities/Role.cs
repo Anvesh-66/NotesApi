@@ -4,8 +4,8 @@ namespace NotesApi.DAL.Entities;
 [Index(nameof(TenantId), nameof(Name), IsUnique = true)]//sql server skips rows with null TenantId, so global roles not checked
 public class Role
 {
-    public int Id {get;set;}
-    public int? TenantId {get;set;}//null = global role
+    public Guid Id {get;set;} = Guid.NewGuid();
+    public Guid? TenantId {get;set;}//null = global role
     [MaxLength(100)]
     public string Name {get;set;}=string.Empty;
     [MaxLength(255)]

@@ -28,7 +28,7 @@ public class UserRepository : IUserRepository{
         await _context.SaveChangesAsync(ct);
     }
 
-    public async Task<Role?> GetRoleAsync(int tenantId, string roleName, CancellationToken ct){
+    public async Task<Role?> GetRoleAsync(Guid tenantId, string roleName, CancellationToken ct){
         return await _context.Roles.FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Name == roleName, ct);
     }
 
@@ -38,29 +38,25 @@ public class UserRepository : IUserRepository{
         await _context.SaveChangesAsync(ct);
     }
 
-    public async Task<User?> GetByIdAsync(int id, CancellationToken ct){
+    public async Task<User?> GetByIdAsync(Guid id, CancellationToken ct){
         return await _context.Users.FindAsync(new object[] { id }, ct);
     }
 
-    public async Task<User?> GetInTenantWithRolesAsync(int userId, int tenantId, CancellationToken ct){
+    public async Task<User?> GetInTenantWithRolesAsync(Guid userId, Guid tenantId, CancellationToken ct){
         //user of another company = null = 404, same as notes
         return await _context.Users
             .Include(u => u.UserRoles)
             .FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == tenantId, ct);
     }
 
-    public async Task<bool> GlobalAdminExistsAsync(CancellationToken ct){
-        return await _context.Users.AnyAsync(u => u.TenantId == null, ct);
-    }
-
-    public IQueryable<T> QueryInTenant<T>(int tenantId){
+    public IQueryable<T> QueryInTenant<T>(Guid tenantId){
         return _context.Users
             .Where(u => u.TenantId == tenantId)
             .OrderBy(u => u.Id)
             .ProjectToType<T>();
     }
 
-    public async Task<T?> GetInTenantAsync<T>(int userId, int tenantId, CancellationToken ct){
+    public async Task<T?> GetInTenantAsync<T>(Guid userId, Guid tenantId, CancellationToken ct){
         return await _context.Users
             .Where(u => u.Id == userId && u.TenantId == tenantId)
             .ProjectToType<T>()

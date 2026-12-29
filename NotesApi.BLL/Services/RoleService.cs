@@ -50,7 +50,7 @@ public class RoleService : IRoleService{
         return ToDto(role);
     }
 
-    public async Task<RoleResponseDto> AddPermissionAsync(int roleId, int permissionId, CancellationToken ct){
+    public async Task<RoleResponseDto> AddPermissionAsync(Guid roleId, Guid permissionId, CancellationToken ct){
         var tenantId = MyTenantId();
         var role = await FindRoleAsync(roleId, tenantId, ct);
         var permission = await _permissionRepository.GetByIdAsync(permissionId, ct);
@@ -68,7 +68,7 @@ public class RoleService : IRoleService{
         return ToDto(role);
     }
 
-    public async Task RemovePermissionAsync(int roleId, int permissionId, CancellationToken ct){
+    public async Task RemovePermissionAsync(Guid roleId, Guid permissionId, CancellationToken ct){
         var tenantId = MyTenantId();
         //else the admin could take users.manage from his own role and nobody could manage the company anymore
         if (await _roleRepository.UserHasRoleAsync(_currentUser.UserId!.Value, roleId, ct))
@@ -84,12 +84,12 @@ public class RoleService : IRoleService{
         //no cache anywhere, permissions are read from the db every request, so it works on the very next call
     }
 
-    private async Task<Role> FindRoleAsync(int roleId, int tenantId, CancellationToken ct){
+    private async Task<Role> FindRoleAsync(Guid roleId, Guid tenantId, CancellationToken ct){
         return await _roleRepository.GetWithPermissionsAsync(roleId, tenantId, ct)
             ?? throw new NotFoundException("Role with id " + roleId + " was not found.");
     }
 
-    private int MyTenantId(){
+    private Guid MyTenantId(){
         return _currentUser.TenantId ?? throw new UnauthorizedException("You are not logged in.");
     }
 

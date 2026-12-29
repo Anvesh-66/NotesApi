@@ -10,18 +10,18 @@ public class TenantRepository : ITenantRepository{
         _context = context;
     }
 
-    public async Task<bool> ExistsAsync(int id, CancellationToken ct){
+    public async Task<bool> ExistsAsync(Guid id, CancellationToken ct){
         return await _context.Tenants.AnyAsync(t => t.Id == id, ct);
     }
 
-    public async Task<T?> GetByIdAsync<T>(int id, CancellationToken ct){
+    public async Task<T?> GetByIdAsync<T>(Guid id, CancellationToken ct){
         return await _context.Tenants
             .Where(t => t.Id == id)
             .ProjectToType<T>()
             .FirstOrDefaultAsync(ct);
     }
 
-    public async Task<Tenant?> GetByIdAsync(int id, CancellationToken ct){
+    public async Task<Tenant?> GetByIdAsync(Guid id, CancellationToken ct){
         return await _context.Tenants.FindAsync(new object[] { id }, ct);
     }
 
@@ -37,7 +37,7 @@ public class TenantRepository : ITenantRepository{
             .ProjectToType<T>();
     }
 
-    public IQueryable<T> QueryNotes<T>(int tenantId){
+    public IQueryable<T> QueryNotes<T>(Guid tenantId){
         //super admin has no tenant, so the filter would be TenantId = NULL = nothing
         //IgnoreQueryFilters switches it off for the whole query (the category join too)
         //and the Where right after puts ONE tenant back. never leave this Where out
@@ -50,7 +50,7 @@ public class TenantRepository : ITenantRepository{
     }
 
     //same trick as notes: filter off for the whole query (NoteCount too), then ONE tenant back in
-    public IQueryable<T> QueryCategories<T>(int tenantId){
+    public IQueryable<T> QueryCategories<T>(Guid tenantId){
         return _context.Categories
             .IgnoreQueryFilters()
             .Where(c => c.TenantId == tenantId)
@@ -59,7 +59,7 @@ public class TenantRepository : ITenantRepository{
     }
 
     //users have no query filter, so just the Where
-    public IQueryable<T> QueryUsers<T>(int tenantId){
+    public IQueryable<T> QueryUsers<T>(Guid tenantId){
         return _context.Users
             .Where(u => u.TenantId == tenantId)
             .OrderBy(u => u.Id)

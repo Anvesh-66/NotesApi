@@ -9,7 +9,7 @@ public class TagRepository : ITagRepository{
         _context = context;
     }
 
-    public async Task<bool> ExistsAsync(int id, CancellationToken ct){
+    public async Task<bool> ExistsAsync(Guid id, CancellationToken ct){
         return await _context.Tags.AnyAsync(t => t.Id == id, ct);
     }
 

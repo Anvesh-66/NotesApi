@@ -24,11 +24,9 @@ namespace NotesApi.DAL.Migrations
 
             modelBuilder.Entity("NotesApi.DAL.Entities.Category", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -38,8 +36,8 @@ namespace NotesApi.DAL.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("TenantId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
@@ -51,37 +49,35 @@ namespace NotesApi.DAL.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
+                            Id = new Guid("d45c0181-aa06-4b7e-baee-c5ece05b6fd5"),
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "Personal",
-                            TenantId = 1
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            Id = 2,
+                            Id = new Guid("d598112a-a715-4a97-9178-809adb4a5139"),
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "Work",
-                            TenantId = 1
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            Id = 3,
+                            Id = new Guid("f6cdf4b6-3638-4169-a353-65a33ab4e312"),
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "Study",
-                            TenantId = 1
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         });
                 });
 
             modelBuilder.Entity("NotesApi.DAL.Entities.Note", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("uniqueidentifier");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("CategoryId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Content")
                         .IsRequired()
@@ -90,8 +86,8 @@ namespace NotesApi.DAL.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("CreatedByUserId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsArchived")
                         .HasColumnType("bit");
@@ -102,11 +98,11 @@ namespace NotesApi.DAL.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<int?>("TagId")
-                        .HasColumnType("int");
+                    b.Property<Guid?>("TagId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("TenantId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -133,11 +129,9 @@ namespace NotesApi.DAL.Migrations
 
             modelBuilder.Entity("NotesApi.DAL.Entities.Permission", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(255)
@@ -158,43 +152,43 @@ namespace NotesApi.DAL.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
+                            Id = new Guid("1778914e-49ed-4856-a06a-b65bf37d469e"),
                             Description = "View notes",
                             Name = "notes.view"
                         },
                         new
                         {
-                            Id = 2,
+                            Id = new Guid("7332f0b1-dfd2-450a-b285-8b243327a58b"),
                             Description = "Create and edit own notes",
                             Name = "notes.create"
                         },
                         new
                         {
-                            Id = 3,
+                            Id = new Guid("4790e97e-fc4b-4013-993f-09c5a6120362"),
                             Description = "Edit anyone's note",
                             Name = "notes.edit.any"
                         },
                         new
                         {
-                            Id = 4,
+                            Id = new Guid("cc26b6fb-016e-4f55-826a-8f7370e6d319"),
                             Description = "Archive notes",
                             Name = "notes.archive"
                         },
                         new
                         {
-                            Id = 5,
+                            Id = new Guid("fc54a1f6-9df6-4e41-b5c2-9411dbc02cfe"),
                             Description = "Manage categories",
                             Name = "categories.manage"
                         },
                         new
                         {
-                            Id = 6,
+                            Id = new Guid("b7b30234-25ee-4211-a0c9-6c22208f286a"),
                             Description = "Manage users",
                             Name = "users.manage"
                         },
                         new
                         {
-                            Id = 7,
+                            Id = new Guid("532adc51-032e-4833-aeab-44e219501b78"),
                             Description = "Create companies and their admins",
                             Name = "tenants.manage"
                         });
@@ -202,11 +196,9 @@ namespace NotesApi.DAL.Migrations
 
             modelBuilder.Entity("NotesApi.DAL.Entities.Role", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(255)
@@ -217,8 +209,8 @@ namespace NotesApi.DAL.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int?>("TenantId")
-                        .HasColumnType("int");
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
@@ -231,30 +223,30 @@ namespace NotesApi.DAL.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
+                            Id = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"),
                             Description = "Acme admin",
                             Name = "Admin",
-                            TenantId = 1
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            Id = 2,
+                            Id = new Guid("9d04a21b-7c6a-47a4-a7db-bca7293e4243"),
                             Description = "Acme normal user",
                             Name = "Member",
-                            TenantId = 1
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         });
                 });
 
             modelBuilder.Entity("NotesApi.DAL.Entities.RolePermission", b =>
                 {
-                    b.Property<int>("RoleId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("PermissionId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("PermissionId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int?>("TenantId")
-                        .HasColumnType("int");
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("RoleId", "PermissionId");
 
@@ -267,61 +259,59 @@ namespace NotesApi.DAL.Migrations
                     b.HasData(
                         new
                         {
-                            RoleId = 1,
-                            PermissionId = 1,
-                            TenantId = 1
+                            RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"),
+                            PermissionId = new Guid("1778914e-49ed-4856-a06a-b65bf37d469e"),
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            RoleId = 1,
-                            PermissionId = 2,
-                            TenantId = 1
+                            RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"),
+                            PermissionId = new Guid("7332f0b1-dfd2-450a-b285-8b243327a58b"),
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            RoleId = 1,
-                            PermissionId = 3,
-                            TenantId = 1
+                            RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"),
+                            PermissionId = new Guid("4790e97e-fc4b-4013-993f-09c5a6120362"),
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            RoleId = 1,
-                            PermissionId = 4,
-                            TenantId = 1
+                            RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"),
+                            PermissionId = new Guid("cc26b6fb-016e-4f55-826a-8f7370e6d319"),
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            RoleId = 1,
-                            PermissionId = 5,
-                            TenantId = 1
+                            RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"),
+                            PermissionId = new Guid("fc54a1f6-9df6-4e41-b5c2-9411dbc02cfe"),
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            RoleId = 1,
-                            PermissionId = 6,
-                            TenantId = 1
+                            RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"),
+                            PermissionId = new Guid("b7b30234-25ee-4211-a0c9-6c22208f286a"),
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            RoleId = 2,
-                            PermissionId = 1,
-                            TenantId = 1
+                            RoleId = new Guid("9d04a21b-7c6a-47a4-a7db-bca7293e4243"),
+                            PermissionId = new Guid("1778914e-49ed-4856-a06a-b65bf37d469e"),
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         },
                         new
                         {
-                            RoleId = 2,
-                            PermissionId = 2,
-                            TenantId = 1
+                            RoleId = new Guid("9d04a21b-7c6a-47a4-a7db-bca7293e4243"),
+                            PermissionId = new Guid("7332f0b1-dfd2-450a-b285-8b243327a58b"),
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         });
                 });
 
             modelBuilder.Entity("NotesApi.DAL.Entities.Tag", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -338,28 +328,26 @@ namespace NotesApi.DAL.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
+                            Id = new Guid("f6e768b2-62eb-48c2-8423-03e8f901296c"),
                             Name = "urgent"
                         },
                         new
                         {
-                            Id = 2,
+                            Id = new Guid("92c68a43-9964-4cb0-8b83-a601fb7ac822"),
                             Name = "todo"
                         },
                         new
                         {
-                            Id = 3,
+                            Id = new Guid("1e8b8cc4-cb78-48e4-aa1a-c027b053f410"),
                             Name = "idea"
                         });
                 });
 
             modelBuilder.Entity("NotesApi.DAL.Entities.Tenant", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -376,7 +364,7 @@ namespace NotesApi.DAL.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
+                            Id = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97"),
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "Acme"
                         });
@@ -384,11 +372,9 @@ namespace NotesApi.DAL.Migrations
 
             modelBuilder.Entity("NotesApi.DAL.Entities.User", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -408,8 +394,8 @@ namespace NotesApi.DAL.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
-                    b.Property<int?>("TenantId")
-                        .HasColumnType("int");
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
@@ -423,25 +409,25 @@ namespace NotesApi.DAL.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
+                            Id = new Guid("cc8d298b-87dc-4b75-8912-544e4fc8eee0"),
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "admin@acme.com",
                             Name = "Acme Admin",
                             PasswordHash = "not-set-yet",
-                            TenantId = 1
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         });
                 });
 
             modelBuilder.Entity("NotesApi.DAL.Entities.UserRole", b =>
                 {
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("RoleId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int?>("TenantId")
-                        .HasColumnType("int");
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("UserId", "RoleId");
 
@@ -454,9 +440,9 @@ namespace NotesApi.DAL.Migrations
                     b.HasData(
                         new
                         {
-                            UserId = 1,
-                            RoleId = 1,
-                            TenantId = 1
+                            UserId = new Guid("cc8d298b-87dc-4b75-8912-544e4fc8eee0"),
+                            RoleId = new Guid("16a01558-2942-40ee-bb31-706f1c049d0d"),
+                            TenantId = new Guid("a28b4924-1c77-4161-91f8-97c6af07ad97")
                         });
                 });
 

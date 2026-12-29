@@ -14,7 +14,7 @@ public class NoteRepository : INoteRepository{
     public async Task<int> CountAsync(CancellationToken ct){
         return await _context.Notes.CountAsync(ct);
     }
-   public async Task<Note?> GetByIdAsync(int id, CancellationToken ct)
+   public async Task<Note?> GetByIdAsync(Guid id, CancellationToken ct)
    {
     //Find looks by primary key, gives null if not there. key in array so ct is not taken as a 2nd key
     return await _context.Notes.FindAsync(new object[] { id }, ct);
@@ -39,7 +39,7 @@ public class NoteRepository : INoteRepository{
         await _context.SaveChangesAsync(ct);
         return true;
     }
-    public async Task<bool> DeleteAsync(int id, CancellationToken ct){
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken ct){
         var note = await _context.Notes.FindAsync(new object[] { id }, ct);
         if (note == null)
         {
@@ -51,7 +51,7 @@ public class NoteRepository : INoteRepository{
  }
 
     //only yes/no, the notes themselves are never loaded
-    public async Task<bool> AnyInCategoryAsync(int categoryId, CancellationToken ct){
+    public async Task<bool> AnyInCategoryAsync(Guid categoryId, CancellationToken ct){
         return await _context.Notes.AnyAsync(n => n.CategoryId == categoryId, ct);
     }
 
@@ -65,11 +65,11 @@ public class NoteRepository : INoteRepository{
             .ToListAsync(ct);
     }
 
-    public async Task<bool> AnyByUserAsync(int userId, CancellationToken ct){
+    public async Task<bool> AnyByUserAsync(Guid userId, CancellationToken ct){
         return await _context.Notes.AnyAsync(n => n.CreatedByUserId == userId, ct);
     }
     //every Where only adds to the query, nothing runs till ToListAsync, so it all becomes ONE sql
-    public async Task<List<T>> GetListAsync<T>(int? categoryId, string? search, bool includeArchived, CancellationToken ct){
+    public async Task<List<T>> GetListAsync<T>(Guid? categoryId, string? search, bool includeArchived, CancellationToken ct){
         var query = _context.Notes.AsQueryable();
         if (!includeArchived)
         {
@@ -109,7 +109,7 @@ public class NoteRepository : INoteRepository{
     }
 
     //like GetByIdAsync but gives the dto straight from sql (with the category join)
-    public async Task<T?> GetByIdAsync<T>(int id, CancellationToken ct){
+    public async Task<T?> GetByIdAsync<T>(Guid id, CancellationToken ct){
         return await _context.Notes
             .Where(n => n.Id == id)
             .ProjectToType<T>()

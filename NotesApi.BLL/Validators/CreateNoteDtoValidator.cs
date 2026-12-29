@@ -9,8 +9,8 @@ public class CreateNoteDtoValidator : AbstractValidator<CreateNoteDto>
     public CreateNoteDtoValidator()
     {
         RuleFor(x => x.Title).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.CategoryId).GreaterThan(0);
+        RuleFor(x => x.CategoryId).NotEqual(Guid.Empty);
         //only checked when sent, null is fine
-        RuleFor(x => x.TagId).GreaterThan(0).When(x => x.TagId != null);
+        RuleFor(x => x.TagId).NotEqual(Guid.Empty).When(x => x.TagId != null);
     }
 }
