@@ -50,7 +50,7 @@ public IQueryable<UserResponseDto> GetAll(){
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> GetById(int id, CancellationToken ct)
+public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
 {
     return Ok(await _userService.GetByIdAsync(id, ct));
 }
@@ -64,7 +64,7 @@ public async Task<IActionResult> GetById(int id, CancellationToken ct)
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-public async Task<IActionResult> Delete(int id, CancellationToken ct)
+public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
 {
     await _userService.DeleteAsync(id, ct);
     return NoContent();
@@ -78,7 +78,7 @@ public async Task<IActionResult> Delete(int id, CancellationToken ct)
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-public async Task<IActionResult> AssignRole(int id, AssignRoleDto dto, CancellationToken ct)
+public async Task<IActionResult> AssignRole(Guid id, AssignRoleDto dto, CancellationToken ct)
 {
     return Ok(await _userService.AssignRoleAsync(id, dto, ct));
 }

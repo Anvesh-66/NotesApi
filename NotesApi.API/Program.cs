@@ -1,7 +1,6 @@
 using NotesApi.API.Middleware;
 using NotesApi.API.ExceptionHandlers;
 using NotesApi.BLL;
-using NotesApi.BLL.Seeding;
 using NotesApi.API.Swagger;
 using Microsoft.AspNetCore.OData;
 using System.Text;
@@ -30,6 +29,7 @@ builder.Services.AddSwaggerGen(options =>
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, typeof(Program).Assembly.GetName().Name + ".xml"));
     //puts [Admin, Member] / [Super Admin] / [Anyone] in front of every endpoint, read from its [Authorize]
     options.OperationFilter<WhoCanAccessFilter>();
+    options.OperationFilter<ODataFilter>();
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,
@@ -43,13 +43,17 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-//Issuer/Audience from appsettings, Key from user secrets
+// Local development can run without a secrets file. Both JWT consumers read this key.
+if (builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Key"]))
+{
+    builder.Configuration["Jwt:Key"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+}
 var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()
     ?? throw new InvalidOperationException("Jwt section is missing in appsettings.");
 //HS256 needs at least 32 bytes, stop right here instead of running with no key
 if (string.IsNullOrWhiteSpace(jwtSettings.Key) || Encoding.UTF8.GetByteCount(jwtSettings.Key) < 32)
 {
-    throw new InvalidOperationException("Jwt:Key is missing or shorter than 32 bytes. Set it with: dotnet user-secrets set \"Jwt:Key\" <value> --project NotesApi.API");
+    throw new InvalidOperationException("Jwt:Key is missing or shorter than 32 bytes. Configure Jwt__Key in the environment.");
 }
 
 //every request: read "Authorization: Bearer ...", check the token, fill User with its claims
@@ -104,12 +108,6 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddBusinessLogic(builder.Configuration);
 
 var app = builder.Build();
-
-//make the super admin if there is none yet. no http request here, so we open our own scope for the scoped db stuff
-using (var scope = app.Services.CreateScope())
-{
-    await scope.ServiceProvider.GetRequiredService<GlobalAdminSeeder>().SeedAsync(CancellationToken.None);
-}
 
 //timing is first so it also measures the error handling
 app.UseMiddleware<RequestLoggingMiddleware>();
